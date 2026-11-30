@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/hero.png" alt="AuraSync Liquid Glass Edition" width="100%" />
+<img src="hero.png" alt="AuraSync Liquid Glass Edition" width="100%" />
 
 # A U R A S Y N C
 
@@ -31,7 +31,7 @@ Your desktop becomes a canvas for the music you love. AuraSync combines synchron
 - **Make it yours** — save, import and export profiles; switch by music metadata.
 - **Stay in control** — system tray, global shortcuts and fullscreen protection.
 
-<img src=".github/assets/wave.svg" width="100%" alt="Animated decorative audio waveform" />
+<img src="wave.svg" width="100%" alt="Animated decorative audio waveform" />
 
 ## Installation
 
