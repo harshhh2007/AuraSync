@@ -1,37 +1,48 @@
 <div align="center">
 
-<img src="hero.png" alt="AuraSync Liquid Glass Edition" width="100%" />
+<img src="aura-hero.gif" width="100%" alt="Animated AuraSync Liquid Glass header" />
 
-# A U R A S Y N C
+# AuraSync · Liquid Glass Edition
 
 **See your music. Feel every beat.**
 
-![Windows](https://img.shields.io/badge/Windows-x64-22D3EE?style=for-the-badge&logo=windows) ![Version](https://img.shields.io/badge/Version-1.0.0-A855F7?style=for-the-badge) ![.NET](https://img.shields.io/badge/.NET-10-6366F1?style=for-the-badge)
+[![Download](https://img.shields.io/badge/DOWNLOAD-AURASYNC-22D3EE?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/harshhh2007/AuraSync/releases/latest)
+![Version](https://img.shields.io/badge/VERSION-1.0.0-A855F7?style=for-the-badge)
+![Platform](https://img.shields.io/badge/WINDOWS-x64-6366F1?style=for-the-badge)
 
-[**⬇ Download AuraSync**](../../releases/latest) · [Features](#experience) · [Installation](#installation) · [Report a bug](../../issues/new)
+[Experience](#experience) · [Installation](#installation) · [Controls](#controls) · [Roadmap](#roadmap)
+
+<img src="hero.png" width="100%" alt="AuraSync branding concept" />
 
 </div>
 
----
-
 ## Experience
 
-Your desktop becomes a canvas for the music you love. AuraSync combines synchronized lyrics, kinetic typography and reactive edge lighting in a customizable Windows overlay.
+Turn your desktop into a canvas for music. Synchronized lyrics, expressive typography and reactive lighting in a customizable Windows overlay.
 
-| **14** lyrics styles | **20** lighting effects | **6** built-in presets |
+| 14 lyrics styles | 20 lighting effects | 6 built-in presets |
 | :---: | :---: | :---: |
-| Intelligent typography | Seamless gradients | One-click personalization |
+| Kinetic typography | Seamless gradients | Personalization |
 
-### Motion meets music
+<img src="aura-lyrics.gif" width="100%" alt="Animated kinetic lyrics feature graphic" />
 
-- **Kinetic lyrics** — synchronized words, expressive typography and procedural generative scenes.
-- **Living borders** — Aurora Flow, Liquid Flow, Neon Pulse and more.
-- **Liquid Glass** — a modern interface with universal color wheels and transparent overlays.
-- **Your refresh rate** — selectable targets from 30 FPS to the detected display maximum.
-- **Make it yours** — save, import and export profiles; switch by music metadata.
-- **Stay in control** — system tray, global shortcuts and fullscreen protection.
+Synchronized words, expressive typography and procedural generative scenes.
 
-<img src="wave.svg" width="100%" alt="Animated decorative audio waveform" />
+<img src="aura-lighting.gif" width="100%" alt="Animated lighting feature graphic" />
+
+Aurora Flow, Liquid Flow, Neon Pulse and single, dual or multicolor palettes.
+
+<img src="aura-motion.gif" width="100%" alt="Animated generative motion feature graphic" />
+
+Music-responsive procedural visuals with selectable rendering targets from 30 FPS to the detected display maximum.
+
+<img src="aura-control.gif" width="100%" alt="Animated personalization feature graphic" />
+
+Universal color wheels, profiles, transparent overlays, tray controls and global shortcuts.
+
+> Animated artwork illustrates the product identity; it is not recorded application footage.
+
+---
 
 ## Installation
 
@@ -53,7 +64,9 @@ The self-contained x64 build does not require a separate .NET SDK. Unsigned buil
 
 ## Technology
 
-C# · .NET 10 · WPF · NAudio · Windows media sessions
+![C#](https://img.shields.io/badge/C%23-512BD4?style=for-the-badge) ![.NET](https://img.shields.io/badge/.NET-10-6366F1?style=for-the-badge) ![WPF](https://img.shields.io/badge/WPF-Windows-22D3EE?style=for-the-badge) ![NAudio](https://img.shields.io/badge/NAudio-Audio-A855F7?style=for-the-badge)
+
+Windows media sessions · Procedural rendering
 
 ## Current limitations
 
