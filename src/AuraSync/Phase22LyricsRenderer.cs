@@ -119,6 +119,7 @@ namespace AuraSync
             private readonly TranslateTransform[] depthShifts =
                 System.Linq.Enumerable.Range(0,8).Select(_ => new TranslateTransform()).ToArray();
             private readonly ScaleTransform wordLift = new();
+            private readonly TranslateTransform focusShift = new();
             private readonly RectangleGeometry entranceClip = new();
             private LyricsStyleSettings settings = new();
             private string text = "", next = "", previous = "";
@@ -188,7 +189,7 @@ namespace AuraSync
                 LyricsStyle.MotionDepth => .56, LyricsStyle.MotionGraphicsPro => .65,
                 LyricsStyle.ParticleVerse => .86, LyricsStyle.PrismCascade => .62,
                 LyricsStyle.EchoType => .54, LyricsStyle.HorizonScroll => .58,
-                LyricsStyle.FocusFlow => .54, LyricsStyle.OrbitVerse => .65,
+                LyricsStyle.FocusFlow => .78, LyricsStyle.OrbitVerse => .65,
                 LyricsStyle.EmojiLyrics => .36, LyricsStyle.SemanticEmoji => .55,
                 LyricsStyle.Constellation => .75, LyricsStyle.Karaoke => .16,
                 LyricsStyle.AuroraKaraoke => .34, LyricsStyle.Typewriter => .12,
@@ -291,7 +292,13 @@ namespace AuraSync
                 hasTiming=true;
                 if(style==LyricsStyle.Constellation) constellationFrame=frame;
                 double speed=Math.Clamp(Safe(settings.AnimationSpeed,1),.15,3);
-                enter=animateEntrance?Ease((frame.Position-frame.StartTime).TotalSeconds*speed/EntranceDuration):1;
+                if(style==LyricsStyle.FocusFlow && animateEntrance)
+                {
+                    double duration=Math.Max(.018,Math.Min(EntranceDuration/speed,(frame.EndTime-frame.StartTime).TotalSeconds*.70));
+                    double v=Unit((frame.Position-frame.StartTime).TotalSeconds/duration);
+                    enter=v*v*v*(10+v*(-15+6*v));
+                }
+                else enter=animateEntrance?Ease((frame.Position-frame.StartTime).TotalSeconds*speed/EntranceDuration):1;
                 bool timelineVisual=Words || style==LyricsStyle.Typewriter || style==LyricsStyle.Constellation ||
                     (settings.EnableDecorations && (style==LyricsStyle.HorizonScroll ||
                       style==LyricsStyle.KineticCollage || style==LyricsStyle.MotionGraphicsPro));
@@ -1284,7 +1291,7 @@ namespace AuraSync
                     case LyricsStyle.OrbitVerse: dx=Math.Cos(t*.8)*5*intensity;dy=Math.Sin(t*.8)*5*intensity;angle=Math.Sin(t*.7)*.8*intensity*rotation;break;
                     case LyricsStyle.PrismCascade: dx=18*incoming;dy=8*incoming;break;
                     case LyricsStyle.Typewriter: break;
-                    case LyricsStyle.FocusFlow: dy=18*incoming;break;
+                    case LyricsStyle.FocusFlow: dy=0;break;
                     case LyricsStyle.PulseTypography: scale=1+.085*bass*intensity;dy=-5*bass*intensity;break;
                     case LyricsStyle.HorizonScroll: dy=(28*incoming-lineProgress*20)*intensity;break;
                     case LyricsStyle.MotionDepth: scale=1+.035*bass*intensity-.055*incoming;angle=-2.5*incoming*rotation;skew=9*incoming;dx=20*incoming;break;
@@ -1321,10 +1328,10 @@ namespace AuraSync
                 dc.PushOpacity(opacity);dc.PushTransform(movement);
                 if(previousHeight>0 && previousLayout!=null)
                 {
-                    Point location=new Point((contentWidth-previousLayout.Main.MaxTextWidth)*.5+(Conversation?(lineIndex%2==0?-18:18):0),-previousHeight);
+                    Point location=new Point((contentWidth-previousLayout.Main.MaxTextWidth)*.5+(Conversation?(lineIndex%2==0?-18:18):0),style==LyricsStyle.FocusFlow?-previousHeight*e:-previousHeight);
                     if(Conversation) DrawConversationCard(dc,previousLayout,location,lineIndex%2!=0,.57);
                     else {
-                        dc.PushOpacity(style==LyricsStyle.HorizonScroll ? .22+.18*(1-lineProgress):.44);
+                        dc.PushOpacity(style==LyricsStyle.FocusFlow?1-.56*e:style==LyricsStyle.HorizonScroll ? .22+.18*(1-lineProgress):.44);
                         if(style==LyricsStyle.FloatingCards&&settings.EnableDecorations)
                             dc.DrawRoundedRectangle(panel,orbitPen,new Rect(location.X-12,location.Y-8,previousLayout.Main.MaxTextWidth+24,previousLayout.Height+16),13,13);
                         dc.DrawText(previousLayout.Main,location);dc.Pop();
@@ -1343,7 +1350,8 @@ namespace AuraSync
                         dc.PushOpacity(.20/copy);dc.DrawText(line.AccentText,new Point(-trail,copy*2));dc.Pop();
                     }
                 }
-                dc.PushOpacity(.28+.72*e);
+                dc.PushOpacity(style==LyricsStyle.FocusFlow&&previousHeight>0?e:.28+.72*e);
+                if(style==LyricsStyle.FocusFlow){focusShift.Y=Math.Min(24,h*.35)*(1-e);dc.PushTransform(focusShift); }
                 if(Conversation)
                 {
                     DrawConversationCard(dc,line,Origin,lineIndex%2==0,1);
@@ -1383,6 +1391,7 @@ namespace AuraSync
                     }
                     if(animateMask)dc.Pop();
                 }
+                if(style==LyricsStyle.FocusFlow)dc.Pop();
                 dc.Pop();
                 if(nextHeight>0&&nextLayout!=null)
                 {

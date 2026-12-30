@@ -34,6 +34,7 @@ namespace AuraSync
         private bool enabled = true;
 
         private bool loading;
+        private AlbumBackgroundMode backgroundMode;
 
         private bool automaticSelectionPending;
 
@@ -190,9 +191,17 @@ namespace AuraSync
             }
         }
 
-        public void SetBackgroundMode(bool musicCover)
+        internal void SetBackgroundMode(AlbumBackgroundMode mode)
         {
-            if (!disposed) overlay.SetBackgroundMode(musicCover);
+            if (disposed || backgroundMode == mode) return;
+            bool changedPresentation = mode.IsCoverOnly() != backgroundMode.IsCoverOnly();
+            backgroundMode = mode;
+            if (changedPresentation)
+            {
+                ResetTrack(); // Cancel any in-flight lyric request; the next metadata poll resumes correctly.
+                currentMusic = null;
+            }
+            overlay.SetBackgroundMode(mode);
         }
 
         public void SetBackgroundTransparency(double percent)
@@ -279,7 +288,7 @@ namespace AuraSync
         public void UpdateAudio(
             MusicAnalysisInfo analysis)
         {
-            if (disposed || !enabled)
+            if (disposed || !enabled || backgroundMode.IsCoverOnly())
                 return;
 
             latestAudio = analysis;
@@ -296,7 +305,7 @@ namespace AuraSync
 
         public void RenderVisualFrame()
         {
-            if (!disposed && enabled && currentMusic?.IsPlaying == true && !loading)
+            if (!disposed && enabled && !backgroundMode.IsCoverOnly() && currentMusic?.IsPlaying == true && !loading)
                 UpdatePlaybackFrame();
         }
 
@@ -515,7 +524,7 @@ namespace AuraSync
             overlay.ClearLyrics();
 
             overlay.DismissLyrics(true);
-            overlay.SetBackgroundArtwork(null);
+            overlay.SetBackgroundMusic(null);
         }
 
         public async Task UpdateAsync(
@@ -543,6 +552,17 @@ namespace AuraSync
                 return;
             }
 
+            // Album-only presentation does not need synced lyrics or lyric retrieval.
+            if (backgroundMode.IsCoverOnly())
+            {
+                currentMusic = music;
+                overlay.SetBackgroundMusic(music);
+                if (music.IsPlaying) overlay.PresentLyrics();
+                else overlay.DismissLyrics();
+                Status = music.IsPlaying ? "Album artwork only" : "Artwork paused";
+                return;
+            }
+
             string track =
                 $"{music.Title}|{music.Artist}|" +
                 $"{music.Album}|{music.Source}|" +
@@ -556,7 +576,7 @@ namespace AuraSync
                 currentTrack = track;
 
                 currentMusic = music;
-                overlay.SetBackgroundArtwork(MusicDetectionService.CoverFor(music));
+                overlay.SetBackgroundMusic(music);
 
                 UpdatePlaybackPosition(music);
 
@@ -629,7 +649,7 @@ namespace AuraSync
             }
 
             currentMusic = music;
-            overlay.SetBackgroundArtwork(MusicDetectionService.CoverFor(music));
+            overlay.SetBackgroundMusic(music);
 
             UpdatePlaybackPosition(music);
 

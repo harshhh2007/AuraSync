@@ -48,51 +48,59 @@ namespace AuraSync
         // The background is still a separate click-through desktop layer.
         // The black base, darkened artwork and total transparency are independent.
         private readonly Grid backdrop = new() { Background = Brushes.Black, Opacity = 0, IsHitTestVisible = false };
-        private readonly Border coverLayer = new() { Opacity = 0, IsHitTestVisible = false };
+        private readonly Border coverLayer = new() { Opacity = 1, IsHitTestVisible = false };
+        private readonly AlbumBackdropView albumView = new();
         private BitmapSource? backgroundArtwork;
-        private bool useMusicCover;
+        private AlbumArtworkPalette? backgroundPalette;
+        private string backgroundTitle = "", backgroundArtist = "";
+        private AlbumBackgroundMode backgroundMode;
 
-        public void SetBackgroundMode(bool musicCover)
+        internal void SetBackgroundMode(AlbumBackgroundMode mode)
         {
-            if (closed || useMusicCover == musicCover) return;
-            useMusicCover = musicCover;
+            if (closed || backgroundMode == mode) return;
+            backgroundMode = mode;
+            RefreshLyricsArea();
+            RefreshArtworkLayer();
+            if (presenting)
+            {
+                LyricsCanvas.Visibility = mode.IsCoverOnly() ? Visibility.Hidden : Visibility.Visible;
+                UpdateNextLyric();
+            }
+        }
+
+        internal void SetBackgroundMusic(MusicInfo? music)
+        {
+            if (closed) return;
+            backgroundArtwork = MusicDetectionService.CoverFor(music);
+            backgroundPalette = AlbumArtworkPalette.ForMusic(music);
+            backgroundTitle = music?.Title ?? "";
+            backgroundArtist = music?.Artist ?? "";
             RefreshArtworkLayer();
         }
 
-        public void SetBackgroundArtwork(BitmapSource? artwork)
+        private void RefreshLyricsArea()
         {
-            if (closed || ReferenceEquals(backgroundArtwork, artwork)) return;
-            backgroundArtwork = artwork;
-            if (useMusicCover) RefreshArtworkLayer();
+            double h = ActualHeight > 0 ? ActualHeight : Height;
+            if (!double.IsFinite(h) || h < 0) h = 0;
+            double top = backgroundMode.IsCentered() && !backgroundMode.IsCoverOnly() ? h * AlbumBackdropView.LyricsBandStart : 0;
+            var margin = new Thickness(0, top, 0, 0);
+            if (LyricsCanvas.Margin != margin) LyricsCanvas.Margin = margin;
         }
 
         private void RefreshArtworkLayer()
         {
+            if (!albumView.SetScene(backgroundMode, backgroundArtwork, backgroundPalette, backgroundTitle, backgroundArtist)) return;
             coverLayer.BeginAnimation(UIElement.OpacityProperty, null);
-            coverLayer.Opacity = 0;
-            coverLayer.Background = null;
-            if (!useMusicCover || backgroundArtwork == null) return;
-
-            var brush = new ImageBrush(backgroundArtwork)
+            coverLayer.Opacity = 1;
+            if (backgroundMode != AlbumBackgroundMode.SolidBlack && presenting &&
+                backgroundTransparency < 100 && styleSettings.EnableAnimations)
             {
-                Stretch = Stretch.UniformToFill,
-                AlignmentX = AlignmentX.Center,
-                AlignmentY = AlignmentY.Center
-            };
-            brush.Freeze();
-            coverLayer.Background = brush;
-            // Blend with black underneath for consistent legibility.
-            const double imageOpacity = .58;
-            coverLayer.Opacity = imageOpacity;
-            if (presenting && backgroundTransparency < 100 && styleSettings.EnableAnimations)
-            {
-                var fade = new DoubleAnimation(0, imageOpacity,
-                    new Duration(TimeSpan.FromMilliseconds(280)))
+                coverLayer.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1,
+                    new Duration(TimeSpan.FromMilliseconds(260)))
                 {
                     FillBehavior = FillBehavior.Stop,
                     EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-                };
-                coverLayer.BeginAnimation(UIElement.OpacityProperty, fade);
+                });
             }
         }
         private double backgroundTransparency = 100;
@@ -177,7 +185,7 @@ namespace AuraSync
         {
             if (closed || presenting) return;
             presenting = true;
-            LyricsCanvas.Visibility = Visibility.Visible;
+            LyricsCanvas.Visibility = backgroundMode.IsCoverOnly() ? Visibility.Hidden : Visibility.Visible;
             if (!IsVisible) Show();
             FadeBackdrop(1 - backgroundTransparency / 100, false);
             UpdateNextLyric();
@@ -217,7 +225,9 @@ namespace AuraSync
             InitializeComponent();
             Background = Brushes.Transparent;
             RenderOptions.SetBitmapScalingMode(coverLayer, BitmapScalingMode.HighQuality);
+            coverLayer.Child = albumView;
             backdrop.Children.Add(coverLayer);
+            SizeChanged += (_, _) => RefreshLyricsArea();
 
             styleManager =
                 new LyricsStyleManager(
@@ -310,6 +320,7 @@ namespace AuraSync
                 return;
 
             DisplayTarget.Fit(this);
+            RefreshLyricsArea();
             FitBackdrop();
         }
 
@@ -543,7 +554,7 @@ namespace AuraSync
             if (closed)
                 return;
 
-            bool shouldShow = presenting && !styleManager.UsesMotionRenderer &&
+            bool shouldShow = presenting && !backgroundMode.IsCoverOnly() && !styleManager.UsesMotionRenderer &&
                 styleManager.ActiveStyle ==
                     LyricsStyle.RomanticAesthetic &&
 
@@ -604,8 +615,10 @@ namespace AuraSync
             backdrop.BeginAnimation(UIElement.OpacityProperty, null);
 
             coverLayer.BeginAnimation(UIElement.OpacityProperty, null);
-            coverLayer.Background = null;
+            coverLayer.Child = null;
             backgroundArtwork = null;
+            backgroundPalette = null;
+            albumView.SetScene(AlbumBackgroundMode.SolidBlack, null, null, "", "");
             desktopBackdrop?.Close();
             desktopBackdrop = null;
             diagnostics?.Dispose();

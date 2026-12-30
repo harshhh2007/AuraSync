@@ -128,11 +128,12 @@ namespace AuraSync
             BackgroundModeSelector.SelectionChanged += (_, _) =>
             {
                 if (isClosing) return;
-                lyricsController.SetBackgroundMode(BackgroundModeSelector.SelectedIndex == 1);
+                lyricsController.SetBackgroundMode(SelectedBackgroundMode);
                 // Selecting a style while Clear is active makes the background visible.
                 if (BackgroundTransparencySlider.Value >= 100)
                     BackgroundTransparencySlider.Value = 0;
                 SaveBackgroundMode();
+                _ = UpdateLyricsAsync(currentMusic);
                 QueueOverlayLayerUpdate();
             };
             BackgroundTransparencySlider.ValueChanged += (_, _) =>
@@ -477,6 +478,9 @@ namespace AuraSync
             }
         }
 
+        private AlbumBackgroundMode SelectedBackgroundMode =>
+            (AlbumBackgroundMode)Math.Clamp(BackgroundModeSelector.SelectedIndex, 0, 4);
+
         private static string BackgroundModePath => System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "AuraSync", "background-mode.txt");
@@ -485,12 +489,13 @@ namespace AuraSync
         {
             try
             {
-                BackgroundModeSelector.SelectedIndex =
-                    System.IO.File.ReadAllText(BackgroundModePath).Trim() == "MusicCover" ? 1 : 0;
+                if (Enum.TryParse<AlbumBackgroundMode>(System.IO.File.ReadAllText(BackgroundModePath).Trim(), out var mode)
+                    && Enum.IsDefined(typeof(AlbumBackgroundMode), mode))
+                    BackgroundModeSelector.SelectedIndex = (int)mode;
             }
             catch (System.IO.IOException) { }
             catch (UnauthorizedAccessException) { }
-            lyricsController.SetBackgroundMode(BackgroundModeSelector.SelectedIndex == 1);
+            lyricsController.SetBackgroundMode(SelectedBackgroundMode);
         }
 
         private void SaveBackgroundMode()
@@ -499,7 +504,7 @@ namespace AuraSync
             {
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(BackgroundModePath)!);
                 System.IO.File.WriteAllText(BackgroundModePath,
-                    BackgroundModeSelector.SelectedIndex == 1 ? "MusicCover" : "SolidBlack");
+                    SelectedBackgroundMode.ToString());
             }
             catch (System.IO.IOException) { }
             catch (UnauthorizedAccessException) { }

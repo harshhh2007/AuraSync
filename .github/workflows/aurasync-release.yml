@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (X.Y.Z, e.g. 3.0.0)'
+        description: 'Release version (X.Y.Z, e.g. 3.1.0)'
         required: true
-        default: '3.0.0'
+        default: '3.1.0'
         type: string
       publish:
         description: 'Publish installer to the official public AuraSync releases'

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -10,7 +11,7 @@ namespace AuraSync
 {
     // One retained WPF surface. Moving ribbons are clipped to the real lyric
     // glyph ink, so animation fills the letters rather than floating behind them.
-    // The existing playback/FPS clock is the sole animation clock.
+    // Playback timing drives the words; elapsed render time drives decorative motion.
     internal sealed class LiquidMotionLyricsRenderer : ILyricsRenderer
     {
         private readonly Canvas canvas;
@@ -59,7 +60,8 @@ namespace AuraSync
             private double width,height,dpi=1,layoutFontSize;
             private string layoutFont="";
             private bool hasTiming,animateEntrance;
-            private double position,entrance=1,wordProgress;
+            private double flowTime,transitionElapsed,entrance=1,wordProgress;
+            private long lastFrameTick;
             private int activeWord=-1;
             private double bass,energy,treble,targetBass,targetEnergy,targetTreble;
             private double lastPosition=double.NaN;
@@ -74,7 +76,7 @@ namespace AuraSync
 
             private static double Safe(double v,double fallback)=>double.IsFinite(v)?v:fallback;
             private static double Unit(double v)=>Math.Clamp(Safe(v,0),0,1);
-            private static double Ease(double v){v=Unit(v);return v*v*(3-2*v);}
+            private static double Ease(double v){v=Unit(v);return v*v*v*(10+v*(-15+6*v));}
             private static double Mod(double v,double period)=>((v%period)+period)%period;
             private static SolidColorBrush BrushOf(Color color,double opacity=1)
             {
@@ -158,25 +160,36 @@ namespace AuraSync
                 double pitch=Math.Max(9,size*1.19);
                 int rows=Math.Clamp((int)Math.Ceiling(b.Height/pitch),1,8);
                 double left=b.Left-period*2,right=b.Right+period*2;
-                int steps=Math.Clamp((int)Math.Ceiling((right-left)/period*18),18,200);
+                int steps=Math.Clamp((int)Math.Ceiling((right-left)/period*8),8,96);
                 var g=new StreamGeometry();
                 using(var context=g.Open())
                 {
                     for(int row=0;row<rows;row++)
                     {
                         double center=b.Top+Math.Min(b.Height*.94,pitch*(row+level));
-                        double Wave(double x)=>center+Math.Sin((x-b.Left)/period*Math.PI*2+phase*Math.PI*2)*Math.Min(pitch*.17,b.Height*.28);
+                        double amplitude=Math.Min(pitch*.17,b.Height*.28);
+                        double k=Math.PI*2/period;
+                        double Wave(double x)=>center+Math.Sin((x-b.Left)*k+phase*Math.PI*2)*amplitude;
+                        double Slope(double x)=>Math.Cos((x-b.Left)*k+phase*Math.PI*2)*amplitude*k;
+                        void Curve(double x0,double x1,double offset)
+                        {
+                            double d=(x1-x0)/3;
+                            context.BezierTo(new Point(x0+d,Wave(x0)+offset+Slope(x0)*d),
+                                new Point(x1-d,Wave(x1)+offset-Slope(x1)*d),
+                                new Point(x1,Wave(x1)+offset),true,false);
+                        }
                         double band=Math.Max(2,pitch*thickness);
                         context.BeginFigure(new Point(left,Wave(left)-band*.5),true,true);
                         for(int i=1;i<=steps;i++)
                         {
                             double x=left+(right-left)*i/steps;
-                            context.LineTo(new Point(x,Wave(x)-band*.5),true,false);
+                            Curve(left+(right-left)*(i-1)/steps,x,-band*.5);
                         }
-                        for(int i=steps;i>=0;i--)
+                        context.LineTo(new Point(right,Wave(right)+band*.5),true,false);
+                        for(int i=steps-1;i>=0;i--)
                         {
                             double x=left+(right-left)*i/steps;
-                            context.LineTo(new Point(x,Wave(x)+band*.5),true,false);
+                            Curve(left+(right-left)*(i+1)/steps,x,band*.5);
                         }
                     }
                 }
@@ -289,7 +302,7 @@ namespace AuraSync
                     previousText=animateEntrance?currentText:"";
                     previous=animateEntrance?current:null;
                     currentText=value;current=BuildLine(currentText);
-                    hasTiming=false;activeWord=-1;wordProgress=0;entrance=animateEntrance?0:1;
+                    hasTiming=false;activeWord=-1;wordProgress=0;transitionElapsed=0;entrance=animateEntrance?0:1;
                 }
                 nextText=upcoming;BuildNext();InvalidateVisual();
             }
@@ -303,25 +316,32 @@ namespace AuraSync
             {
                 if(!frame.HasLyrics||frame.CurrentLyric!=currentText||current==null)return;
                 double t=Safe(frame.Position.TotalSeconds,0);
-                double dt=double.IsFinite(lastPosition)?Math.Clamp(t-lastPosition,0,.12):.033;
-                double smooth=1-Math.Exp(-Math.Max(.001,dt)/.12);
+                long now=Stopwatch.GetTimestamp();
+                double dt=lastFrameTick==0?.016:Math.Clamp((now-lastFrameTick)/(double)Stopwatch.Frequency,0,.085);
+                lastFrameTick=now;
+                bool seek=double.IsFinite(lastPosition)&&Math.Abs(t-lastPosition)>.65;
+                double smooth=1-Math.Exp(-Math.Max(.001,dt)/.18);
                 bass+=(targetBass-bass)*smooth;energy+=(targetEnergy-energy)*smooth;treble+=(targetTreble-treble)*smooth;
-                position=lastPosition=t;
+                lastPosition=t;
                 int word=frame.Words.Count==current.Words.Count?frame.ActiveWordIndex:-1;
                 if(word<0||word>=current.WordClips.Length||!current.MatchesWord(word,frame.Words[word].Text))word=-1;
                 bool changed=!hasTiming||word!=activeWord||wordProgress!=Unit(frame.WordProgress);
-                activeWord=word;wordProgress=Unit(frame.WordProgress);hasTiming=true;
+                wordProgress=!seek&&hasTiming&&word==activeWord?Math.Max(wordProgress,Unit(frame.WordProgress)):Unit(frame.WordProgress);
+                activeWord=word;hasTiming=true;
                 double speed=Math.Clamp(Safe(settings.AnimationSpeed,1),.15,3);
                 double duration=Math.Max(.025,(frame.EndTime-frame.StartTime).TotalSeconds);
-                double transition=Math.Max(.018,Math.Min(.72/speed,duration*.54));
-                entrance=animateEntrance?Ease((frame.Position-frame.StartTime).TotalSeconds/transition):1;
+                double transition=Math.Max(.018,Math.Min(.92/speed,duration*.70));
+                if(settings.EnableAnimations)flowTime+=dt*speed;
+                transitionElapsed+=dt;
+                if(seek){animateEntrance=false;previous=null;previousText="";}
+                entrance=animateEntrance?Ease(transitionElapsed/transition):1;
                 if(entrance>=1){previous=null;previousText="";animateEntrance=false;}
                 if((settings.EnableAnimations&&Safe(settings.AnimationIntensity,1)>0)||changed)InvalidateVisual();
             }
             public void ClearLyrics()
             {
                 currentText=nextText=previousText="";current=previous=null;next=null;
-                hasTiming=animateEntrance=false;entrance=1;activeWord=-1;wordProgress=position=0;
+                hasTiming=animateEntrance=false;entrance=1;activeWord=-1;wordProgress=flowTime=transitionElapsed=0;lastFrameTick=0;
                 lastPosition=double.NaN;
                 bass=energy=treble=targetBass=targetEnergy=targetTreble=0;InvalidateVisual();
             }
@@ -354,15 +374,16 @@ namespace AuraSync
                 double beam=Math.Clamp(b.Width*.19,24,220);
                 double sweep=motion>0?Mod(t*82+12*treble*motion,b.Width+beam*2)-beam:b.Width*.40;
                 dc.DrawRectangle(sweepInk,null,new Rect(b.Left+sweep,b.Top,beam,b.Height));
-                if(settings.EnableDecorations)
+                if(settings.EnableDecorations&&live)
                 {
                     int count=Math.Clamp((int)Math.Ceiling(MaxGlints*AdaptiveQualityEngine.ParticleMultiplier),4,MaxGlints);
                     for(int i=0;i<count;i++)
                     {
                         Point seed=line.Glints[i];
-                        double x=b.Left+Mod(seed.X+(t*.075*(.6+seed.Y))*motion,1)*b.Width;
-                        double y=b.Top+Mod(seed.Y+Math.Sin(t*.57+i)*.08*motion,1)*b.Height;
-                        double twinkle=.27+.55*(.5+.5*Math.Sin(t*2.1+i*2.4))*motion;
+                        double travel=Mod(seed.X+(t*.075*(.6+seed.Y))*motion,1);
+                        double x=b.Left+travel*b.Width;
+                        double y=b.Top+(.1+.8*seed.Y+Math.Sin(t*.57+i)*.08*motion)*b.Height;
+                        double twinkle=(.27+.55*(.5+.5*Math.Sin(t*2.1+i*2.4))*motion)*Math.Min(1,Math.Min(travel,1-travel)*12);
                         double r=Math.Clamp(line.Size*(.015+.017*seed.Y),.7,2.6);
                         dc.PushOpacity(twinkle);dc.DrawEllipse(glintInk,null,new Point(x,y),r,r);dc.Pop();
                     }
@@ -408,8 +429,7 @@ namespace AuraSync
                 if(Math.Abs(newDpi-dpi)>.01){dpi=newDpi;Rebuild();}
                 FlowLine? line=current;if(line==null)return;
                 double motion=settings.EnableAnimations?Math.Clamp(Safe(settings.AnimationIntensity,1),0,2):0;
-                double speed=Math.Clamp(Safe(settings.AnimationSpeed,1),.15,3);
-                double t=motion>0&&hasTiming?position*speed:0;
+                double t=motion>0&&hasTiming?flowTime:0;
                 double e=motion>0&&hasTiming?entrance:1;
                 double margin=Math.Min(24,Math.Min(width,height)*.035);
                 bool showNext=settings.ShowNextLyric&&next!=null;
@@ -426,10 +446,10 @@ namespace AuraSync
                 {
                     double px=Math.Clamp(x+line.Width*.5-previous.Width*.5,0,Math.Max(0,width-previous.Width));
                     double py=y+(line.Height-previous.Height)*.5-e*Math.Min(70,previous.Height*.85+18);
-                    DrawLine(dc,previous,px,py,(1-e)*.72,1-.045*e,0,t,motion,false);
+                    DrawLine(dc,previous,px,py,(1-e),1-.025*e,0,t,motion,false);
                 }
                 double angle=1.15*(1-e)*Math.Min(1,Math.Max(0,Safe(settings.RotationIntensity,1)))*Math.Min(1,motion);
-                DrawLine(dc,line,x,y+(1-e)*lift,.12+.88*e,1-.045*(1-e),angle,t,motion,true);
+                DrawLine(dc,line,x,y+(1-e)*lift,previous!=null?e:.12+.88*e,1-.025*(1-e),angle,t,motion,true);
                 if(showNext)
                 {
                     double nx=Math.Clamp(x+line.Width*.5-next!.MaxTextWidth*.5,0,Math.Max(0,width-next.MaxTextWidth));

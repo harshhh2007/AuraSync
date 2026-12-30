@@ -123,7 +123,7 @@ namespace AuraSync
             }
             // Some media sessions publish the artwork after title metadata.
             // Retry at most five times, not at every 200 ms metadata poll.
-            if (cachedCover == null && artworkAttempts < 5 && DateTimeOffset.UtcNow >= retryArtworkAt)
+            if ((cachedCover == null || Math.Max(cachedCover.PixelWidth, cachedCover.PixelHeight) < 1024) && artworkAttempts < 5 && DateTimeOffset.UtcNow >= retryArtworkAt)
             {
                 artworkAttempts++;
                 retryArtworkAt = DateTimeOffset.UtcNow.AddSeconds(2);
@@ -132,15 +132,19 @@ namespace AuraSync
                     if (media.Thumbnail != null)
                     {
                         var artwork = await LoadArtworkAsync(media.Thumbnail);
-                        cachedCover = artwork;
-                        cachedArtwork = AlbumArtworkPalette.Extract(artwork);
-                        if (cachedArtwork != null)
-                            cachedTheme = cachedArtwork.Primary;
+                        if (artwork != null && (cachedCover == null ||
+                            (long)artwork.PixelWidth * artwork.PixelHeight > (long)cachedCover.PixelWidth * cachedCover.PixelHeight))
+                        {
+                            cachedCover = artwork;
+                            cachedArtwork = AlbumArtworkPalette.Extract(artwork);
+                            if (cachedArtwork != null)
+                                cachedTheme = cachedArtwork.Primary;
+                        }
                     }
                 }
                 catch (Exception)
                 {
-                    cachedTheme = MusicThemeEngine.DefaultColor;
+                    if (cachedCover == null) cachedTheme = MusicThemeEngine.DefaultColor;
                 }
             }
 
@@ -175,7 +179,7 @@ namespace AuraSync
                 await thumbnail.OpenReadAsync();
 
             if (stream.Size == 0 ||
-                stream.Size > 20_000_000)
+                stream.Size > 48_000_000)
             {
                 return null;
             }
@@ -192,10 +196,14 @@ namespace AuraSync
 
             reader.ReadBytes(bytes);
 
-            using var memory =
-                new MemoryStream(bytes);
+            // Decode and freeze away from the render dispatcher; native resolution
+            // is retained through 4096 px, with a bounded safety ceiling for huge images.
+            return await Task.Run(() => DecodeArtwork(bytes));
+        }
 
-            // Read dimensions before requesting a bounded decode; retain aspect ratio.
+        private static BitmapSource? DecodeArtwork(byte[] bytes)
+        {
+            using var memory = new MemoryStream(bytes, writable: false);
             using var metadata = new MemoryStream(bytes, writable: false);
             var decoder = BitmapDecoder.Create(metadata, BitmapCreateOptions.DelayCreation,
                 BitmapCacheOption.None);
@@ -203,24 +211,16 @@ namespace AuraSync
             int width = decoder.Frames[0].PixelWidth, height = decoder.Frames[0].PixelHeight;
             if (width <= 0 || height <= 0 || width > 16384 || height > 16384) return null;
             var bitmap = new BitmapImage();
-
             bitmap.BeginInit();
-
-            bitmap.CacheOption =
-                BitmapCacheOption.OnLoad;
-
-            if (Math.Max(width, height) > 1024)
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            if (Math.Max(width, height) > 4096)
             {
-                if (width >= height) bitmap.DecodePixelWidth = 1024;
-                else bitmap.DecodePixelHeight = 1024;
+                if (width >= height) bitmap.DecodePixelWidth = 4096;
+                else bitmap.DecodePixelHeight = 4096;
             }
-
             bitmap.StreamSource = memory;
-
             bitmap.EndInit();
-
             bitmap.Freeze();
-
             return bitmap;
         }
     }
