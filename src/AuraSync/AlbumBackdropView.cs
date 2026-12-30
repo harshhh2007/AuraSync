@@ -68,7 +68,7 @@ internal sealed class AlbumBackdropView : FrameworkElement
         var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
             new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, weight, FontStretches.Normal), size, brush, dpi)
         {
-            MaxTextWidth = Math.Max(1, limit), MaxLineCount = 1, TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxTextWidth = Math.Max(1, limit), MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis,
             TextAlignment = TextAlignment.Center
         };
         return formatted;
