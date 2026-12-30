@@ -1,0 +1,28 @@
+{
+  "Version": 1,
+  "Kind": "edge",
+  "Name": "Clean Pearl",
+  "Sliders": {
+    "ThicknessSlider": 2,
+    "RadiusSlider": 14,
+    "GlowSlider": 35,
+    "OpacitySlider": 100,
+    "MarginSlider": 2,
+    "SpeedSlider": 25,
+    "SensitivitySlider": 40
+  },
+  "Toggles": {
+    "EnableLighting": true
+  },
+  "Choices": {
+    "BorderPaletteMode": "Single Color",
+    "LightingSelectionMode": "Manual",
+    "AnimationMode": "Breathing Glow"
+  },
+  "Colors": {
+    "HexColor": "#E7F2FF",
+    "BorderSecondColor": "#E7F2FF",
+    "BorderThirdColor": "#E7F2FF"
+  },
+  "LyricsStyle": null
+}

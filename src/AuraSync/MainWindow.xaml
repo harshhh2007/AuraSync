@@ -1,0 +1,207 @@
+<Window x:Class="AuraSync.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:AuraSync"
+ Title="AuraSync — Liquid Glass Studio" Icon="Assets/AuraSync.ico"
+ Width="1220" Height="820" MinWidth="780" MinHeight="540"
+ WindowStartupLocation="CenterScreen" Background="{DynamicResource GlassWindow}"
+ Foreground="{DynamicResource GlassText}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+ UseLayoutRounding="True" SnapsToDevicePixels="True">
+ <Window.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="LiquidGlass.xaml"/></ResourceDictionary.MergedDictionaries>
+   <BooleanToVisibilityConverter x:Key="PageVisibility"/>
+   <local:Phase23ThicknessConverter x:Key="PreviewThickness"/>
+   <local:Phase23RadiusConverter x:Key="PreviewRadius"/>
+   <local:Phase23OpacityConverter x:Key="PreviewOpacity"/>
+  </ResourceDictionary>
+ </Window.Resources>
+ <Grid>
+  <!-- Window-only optical lighting: no desktop-overlay opacity changes. -->
+  <Border IsHitTestVisible="False"><Border.Background><RadialGradientBrush Center=".12,.06" GradientOrigin=".12,.06" RadiusX=".77" RadiusY=".86"><GradientStop Color="#52678ECF" Offset="0"/><GradientStop Color="#226282CA" Offset=".43"/><GradientStop Color="#006282CA" Offset="1"/></RadialGradientBrush></Border.Background></Border>
+  <Border IsHitTestVisible="False"><Border.Background><RadialGradientBrush Center=".94,.94" GradientOrigin=".94,.94" RadiusX=".65" RadiusY=".78"><GradientStop Color="#485F4C91" Offset="0"/><GradientStop Color="#1F7962A7" Offset=".5"/><GradientStop Color="#007962A7" Offset="1"/></RadialGradientBrush></Border.Background></Border>
+  <Border IsHitTestVisible="False"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#21E0EAFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset=".16"/></LinearGradientBrush></Border.Background></Border>
+  <Grid Margin="22">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Border Style="{StaticResource GlassCard}" Background="{StaticResource GlassSidebar}" Padding="15" Margin="0,0,22,0" CornerRadius="27">
+    <DockPanel LastChildFill="True">
+     <StackPanel DockPanel.Dock="Top">
+      <Grid Margin="1,8,0,33"><Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <Border Width="43" Height="43" CornerRadius="14" Background="{StaticResource GlassAccentFill}" HorizontalAlignment="Left"><Image Source="Assets/AuraSync.ico" Width="30" Height="30" Stretch="Uniform"/></Border>
+       <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="AuraSync" FontSize="21" FontWeight="SemiBold"/><TextBlock Text="Glass Studio" Style="{StaticResource GlassMutedText}" FontSize="10"/></StackPanel>
+      </Grid>
+      <RadioButton x:Name="NavOverview" Content="_Overview" GroupName="AuraPages" IsChecked="True" Tag="&#xE80F;" Style="{StaticResource GlassNavigation}"/>
+      <RadioButton x:Name="NavLyrics" Content="_Lyrics" GroupName="AuraPages" Tag="&#xE8D6;" Style="{StaticResource GlassNavigation}"/>
+      <RadioButton x:Name="NavLighting" Content="_Edge lighting" GroupName="AuraPages" Tag="&#xE706;" Style="{StaticResource GlassNavigation}"/>
+      <RadioButton x:Name="NavSettings" Content="_Settings" GroupName="AuraPages" Tag="&#xE713;" Style="{StaticResource GlassNavigation}"/>
+     </StackPanel>
+     <StackPanel DockPanel.Dock="Bottom">
+      <Border Background="{StaticResource GlassInput}" BorderBrush="{StaticResource GlassStroke}" BorderThickness="1" CornerRadius="16" Padding="13" Margin="0,0,0,8">
+       <StackPanel><TextBlock Text="Window access" FontWeight="SemiBold" Margin="0,0,0,6"/>
+        <TextBlock Text="Ctrl + Alt + A" FontSize="12" Foreground="{StaticResource GlassAccent}"/>
+        <TextBlock Text="Or double-click the tray icon." Style="{StaticResource GlassMutedText}" FontSize="11" Margin="0,4,0,0"/>
+       </StackPanel>
+      </Border>
+      <Button Content="Presets" Click="ManageProfiles_Click" Margin="0,0,0,6"/>
+      <Button Content="About AuraSync" Click="AboutAuraSync_Click"/>
+     </StackPanel>
+     <Border/>
+    </DockPanel>
+   </Border>
+   <Grid Grid.Column="1">
+<Grid Style="{StaticResource GlassPageHost}" Visibility="{Binding IsChecked, ElementName=NavOverview, Converter={StaticResource PageVisibility}}">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+<DockPanel Margin="3,6,0,24" LastChildFill="True"><TextBlock Text="Overview" Style="{StaticResource GlassPageTitle}"/></DockPanel>
+<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+<StackPanel Margin="2,0,12,5"><Border Style="{StaticResource GlassCard}" Background="{StaticResource GlassHero}" Padding="26" Margin="0,0,0,18">
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="144"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Width="120" Height="120" CornerRadius="24" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{Binding Background, ElementName=ThemePreview}">
+   <Grid ClipToBounds="True">
+    <Border Background="#48151D2F" CornerRadius="24"/>
+    <Ellipse Width="86" Height="86" Stroke="#70FFFFFF" StrokeThickness="1"/>
+    <Ellipse Width="64" Height="64" Stroke="#A4FFFFFF" StrokeThickness="1"/>
+    <Ellipse Width="42" Height="42" Stroke="#70FFFFFF" StrokeThickness="1"/>
+    <TextBlock Text="&#x266B;" FontSize="33" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
+   </Grid>
+  </Border>
+  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+   <TextBlock Text="Now playing" FontSize="13" Foreground="{StaticResource GlassAccent}" Margin="0,0,0,7"/>
+   <TextBlock x:Name="SongTitle" Text="No music detected" FontSize="29" FontWeight="SemiBold" TextWrapping="Wrap"/>
+   <TextBlock x:Name="ArtistName" Text="Unknown artist" FontSize="14" Foreground="{StaticResource GlassMuted}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+   <TextBlock x:Name="MusicSource" Text="Waiting for music..." Style="{StaticResource GlassMutedText}" Margin="0,8,0,0"/>
+  </StackPanel>
+  <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,22,0,0">
+   <ProgressBar x:Name="SongProgress" Minimum="0" Maximum="100" Value="0" Height="6" Foreground="{Binding Background, ElementName=ThemePreview}"/>
+   <DockPanel Margin="0,8,0,0">
+    <TextBlock x:Name="SongDuration" DockPanel.Dock="Right" Text="00:00" Foreground="{StaticResource GlassMuted}"/>
+    <TextBlock x:Name="SongPosition" Text="00:00" Foreground="{StaticResource GlassMuted}"/>
+   </DockPanel>
+  </StackPanel>
+  <TextBlock Grid.Row="2" Grid.ColumnSpan="2" x:Name="PlaybackStatus" Text="Idle" Foreground="{StaticResource GlassAccent}" Margin="0,12,0,0"/>
+ </Grid>
+</Border>
+<Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+ <Border Style="{StaticResource GlassCard}"><StackPanel><TextBlock Text="Desktop lyrics" Style="{StaticResource GlassSectionTitle}"/><TextBlock Text="{Binding Text, ElementName=LyricsStatus}" Style="{StaticResource GlassMutedText}" MinHeight="34" Margin="0,0,0,10"/><CheckBox Content="Lyrics enabled" IsChecked="{Binding IsChecked, ElementName=EnableLyrics, Mode=TwoWay}" Margin="0,0,0,14"/><Button Content="Lyrics settings" Click="OpenLyricsDashboard" Style="{StaticResource GlassPrimaryButton}"/></StackPanel></Border>
+ <Border Grid.Column="2" Style="{StaticResource GlassCard}"><StackPanel><TextBlock Text="Edge lighting" Style="{StaticResource GlassSectionTitle}"/><TextBlock Text="{Binding SelectedItem.Content, ElementName=LightingSelectionMode}" Style="{StaticResource GlassMutedText}" MinHeight="34" Margin="0,0,0,10"/><CheckBox Content="Lighting enabled" IsChecked="{Binding IsChecked, ElementName=EnableLighting, Mode=TwoWay}" Margin="0,0,0,14"/><Button Content="Lighting settings" Click="OpenLightingDashboard" Style="{StaticResource GlassPrimaryButton}"/></StackPanel></Border>
+</Grid>
+<Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Music theme" Style="{StaticResource GlassSectionTitle}"/><DockPanel LastChildFill="True">
+ <Border x:Name="ThemePreview" DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="12" Background="#FF3469" Margin="0,0,14,0"/>
+ <StackPanel><CheckBox x:Name="EnableAutoTheme" Content="Automatic music theme" IsChecked="True" Margin="0,0,0,6"/><TextBlock x:Name="ThemeStatus" Text="Waiting for artwork" Style="{StaticResource GlassMutedText}"/></StackPanel>
+ </DockPanel></StackPanel></Border></StackPanel></ScrollViewer></Grid><Grid Style="{StaticResource GlassPageHost}" Visibility="{Binding IsChecked, ElementName=NavLyrics, Converter={StaticResource PageVisibility}}">
+ <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+ <DockPanel Margin="3,3,0,14" LastChildFill="True">
+  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+   <Button Content="Import preset" Tag="lyrics-import" Click="ScopedPreset_Click" ToolTip="Apply a shared lyrics animation preset only" Margin="0,0,8,0"/>
+   <Button Content="Export preset" Tag="lyrics-export" Click="ScopedPreset_Click" ToolTip="Save your current lyrics animation settings to a shareable file"/>
+  </StackPanel>
+  <TextBlock Text="Lyrics" Style="{StaticResource GlassPageTitle}" VerticalAlignment="Center"/>
+ </DockPanel>
+ <Border Grid.Row="1" Background="{StaticResource GlassInput}" CornerRadius="12" BorderBrush="{StaticResource GlassStroke}" BorderThickness="1" Padding="3" HorizontalAlignment="Left" Margin="0,0,0,16">
+  <StackPanel Orientation="Horizontal">
+   <RadioButton x:Name="NavLyricsStyles" GroupName="LyricTabs" Content="Styles" IsChecked="True" Style="{StaticResource GlassTab}"/>
+   <RadioButton x:Name="NavLyricsAppearance" GroupName="LyricTabs" Content="Appearance &amp; motion" Style="{StaticResource GlassTab}"/>
+  </StackPanel>
+ </Border>
+ <ScrollViewer Grid.Row="2" Visibility="{Binding IsChecked, ElementName=NavLyricsStyles, Converter={StaticResource PageVisibility}}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="2,0,12,5"><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Animation style" Style="{StaticResource GlassSectionTitle}"/><CheckBox x:Name="EnableLyrics" Content="Enable desktop lyrics" IsChecked="True" Margin="0,0,0,12"/><TextBlock x:Name="LyricsStatus" Text="Waiting for music..." Style="{StaticResource GlassMutedText}" Margin="0,0,0,15"/><TextBlock Text="Selection mode" Margin="0,0,0,7"/><ComboBox x:Name="LyricsModeSelector" SelectedIndex="0" Margin="0,0,0,15"><ComboBoxItem Content="Manual" Tag="Manual"/><ComboBoxItem Content="Smart Automatic" Tag="Automatic"/><ComboBoxItem Content="Shuffle" Tag="Shuffle"/><ComboBoxItem Content="Fully Generative" Tag="FullyGenerative"/></ComboBox><TextBlock x:Name="StyleModeDescription" Text="Choose your preferred lyrics style." Style="{StaticResource GlassMutedText}" Margin="0,0,0,14"/>
+<Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+ <StackPanel VerticalAlignment="Center"><TextBlock Text="Active style" Style="{StaticResource GlassMutedText}"/><TextBlock x:Name="ActiveLyricsStyle" Text="Dynamic Island" Foreground="{StaticResource GlassAccent}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+ <Button x:Name="ShuffleStyleButton" Grid.Column="1" Content="Shuffle now" Click="ShuffleStyle_Click" Margin="10,0,0,0" VerticalAlignment="Center"/>
+ </Grid>
+ <StackPanel x:Name="ManualStylePanel"><ListBox x:Name="LyricsStyleSelector" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource GlassGalleryItem}"><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel></ListBox></StackPanel></StackPanel></Border></StackPanel></ScrollViewer>
+ <ScrollViewer Grid.Row="2" Visibility="{Binding IsChecked, ElementName=NavLyricsAppearance, Converter={StaticResource PageVisibility}}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="2,0,12,5"><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Typography" Style="{StaticResource GlassSectionTitle}"/><TextBlock Text="Font" Margin="0,0,0,7"/><ComboBox x:Name="LyricFont" SelectedIndex="0" Margin="0,0,0,15"><ComboBoxItem Content="Segoe UI"/><ComboBoxItem Content="Arial"/><ComboBoxItem Content="Georgia"/><ComboBoxItem Content="Consolas"/><ComboBoxItem Content="Impact"/><ComboBoxItem Content="Verdana"/></ComboBox><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Font size" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=LyricsSizeSlider, StringFormat=F0}"/></Grid>
+      <Slider x:Name="LyricsSizeSlider" Minimum="20" Maximum="100" Value="48" AutoToolTipPlacement="TopLeft" Margin="0,0,0,13"/><TextBlock Text="Lyrics color" Margin="0,0,0,8"/><WrapPanel Margin="0,0,0,8"><Button Background="#FFFFFF" Tag="#FFFFFF" Click="LyricsColor_Click" Style="{StaticResource GlassSwatch}" ToolTip="#FFFFFF" AutomationProperties.Name="Select #FFFFFF"/><Button Background="#FF3469" Tag="#FF3469" Click="LyricsColor_Click" Style="{StaticResource GlassSwatch}" ToolTip="#FF3469" AutomationProperties.Name="Select #FF3469"/><Button Background="#A855F7" Tag="#A855F7" Click="LyricsColor_Click" Style="{StaticResource GlassSwatch}" ToolTip="#A855F7" AutomationProperties.Name="Select #A855F7"/><Button Background="#22D3EE" Tag="#22D3EE" Click="LyricsColor_Click" Style="{StaticResource GlassSwatch}" ToolTip="#22D3EE" AutomationProperties.Name="Select #22D3EE"/><Button Background="#FACC15" Tag="#FACC15" Click="LyricsColor_Click" Style="{StaticResource GlassSwatch}" ToolTip="#FACC15" AutomationProperties.Name="Select #FACC15"/></WrapPanel><Button x:Name="LyricsColorWheel" Content="Choose lyrics color" Click="OpenColorWheel" Padding="8,4" Height="40" Margin="0,0,0,4"/></StackPanel></Border><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Lyrics background" Style="{StaticResource GlassSectionTitle}"/>
+      <TextBlock Text="Background style" Margin="0,0,0,7"/>
+      <ComboBox x:Name="BackgroundModeSelector" SelectedIndex="0" Margin="0,0,0,14" AutomationProperties.Name="Background style">
+       <ComboBoxItem Content="Solid Black"/><ComboBoxItem Content="Music Cover"/>
+      </ComboBox>
+      <Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Background transparency (%)" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=BackgroundTransparencySlider, StringFormat=F0}"/></Grid>
+      <Slider x:Name="BackgroundTransparencySlider" Minimum="0" Maximum="100" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,13"/><DockPanel Margin="0,-5,0,12"><TextBlock DockPanel.Dock="Right" Text="Transparent" Style="{StaticResource GlassMutedText}"/><TextBlock Text="Solid" Style="{StaticResource GlassMutedText}"/></DockPanel>
+<UniformGrid Columns="3"><Button Content="Solid" Tag="0" Click="BackgroundPreset_Click" Margin="0,0,4,0"/><Button Content="Dimmed" Tag="50" Click="BackgroundPreset_Click" Margin="4,0"/><Button Content="Clear" Tag="100" Click="BackgroundPreset_Click" Margin="4,0,0,0"/></UniformGrid>
+<TextBlock TextWrapping="Wrap" Text="Music Cover uses the current album artwork, darkened for readability. Set transparency to 100% for a clear background. Open apps stay above the desktop backdrop." Style="{StaticResource GlassMutedText}" Margin="0,12,0,0"/></StackPanel></Border><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Position &amp; timing" Style="{StaticResource GlassSectionTitle}"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Horizontal position (%)" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=LyricX, StringFormat=F0}"/></Grid>
+      <Slider x:Name="LyricX" Minimum="0" Maximum="100" Value="50" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Vertical position (%)" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=LyricY, StringFormat=F0}"/></Grid>
+      <Slider x:Name="LyricY" Minimum="0" Maximum="100" Value="50" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Lyrics opacity (%)" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=LyricOpacity, StringFormat=F0}"/></Grid>
+      <Slider x:Name="LyricOpacity" Minimum="0" Maximum="100" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Timing offset (ms)" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=LyricsOffsetSlider, StringFormat=F0}"/></Grid>
+      <Slider x:Name="LyricsOffsetSlider" Minimum="-3000" Maximum="3000" Value="0" TickFrequency="100" IsSnapToTickEnabled="True" AutoToolTipPlacement="TopLeft" Margin="0,0,0,13"/></StackPanel></Border><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Motion &amp; glow" Style="{StaticResource GlassSectionTitle}"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Animation speed (%)" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=LyricSpeed, StringFormat=F0}"/></Grid>
+      <Slider x:Name="LyricSpeed" Minimum="25" Maximum="200" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Intensity (%)" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=LyricIntensity, StringFormat=F0}"/></Grid>
+      <Slider x:Name="LyricIntensity" Minimum="0" Maximum="200" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Rotation intensity (%)" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=LyricRotation, StringFormat=F0}"/></Grid>
+      <Slider x:Name="LyricRotation" Minimum="0" Maximum="200" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Glow intensity (%)" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=LyricGlow, StringFormat=F0}"/></Grid>
+      <Slider x:Name="LyricGlow" Minimum="0" Maximum="100" Value="50" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,13"/><CheckBox x:Name="LyricAnimations" Content="Enable animations" IsChecked="True" Margin="0,0,0,12"/><CheckBox x:Name="LyricDecorations" Content="Enable decorations" IsChecked="True" Margin="0,0,0,12"/><CheckBox x:Name="LyricGlowEnabled" Content="Enable glow" IsChecked="True" Margin="0,0,0,12"/><CheckBox x:Name="LyricNext" Content="Show next lyric" IsChecked="True" Margin="0,0,0,12"/></StackPanel></Border></StackPanel></ScrollViewer></Grid><Grid Style="{StaticResource GlassPageHost}" Visibility="{Binding IsChecked, ElementName=NavLighting, Converter={StaticResource PageVisibility}}">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+<DockPanel Margin="3,6,0,24" LastChildFill="True">
+  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+   <Button Content="Import preset" Tag="edge-import" Click="ScopedPreset_Click" ToolTip="Apply a shared edge-lighting preset only" Margin="0,0,8,0"/>
+   <Button Content="Export preset" Tag="edge-export" Click="ScopedPreset_Click" ToolTip="Save your current edge-lighting settings to a shareable file"/>
+  </StackPanel>
+  <TextBlock Text="Edge lighting" Style="{StaticResource GlassPageTitle}" VerticalAlignment="Center"/>
+ </DockPanel>
+<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+<StackPanel Margin="2,0,12,5"><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Screen preview" Style="{StaticResource GlassSectionTitle}"/><CheckBox x:Name="EnableLighting" Content="Enable edge lighting" IsChecked="True" Margin="0,0,0,13"/>
+<Border Height="162" Background="#0D1421" CornerRadius="14" BorderBrush="{StaticResource GlassStroke}" BorderThickness="1" ClipToBounds="True">
+ <Grid>
+  <Border Background="#253C5068" Margin="13" CornerRadius="12"/>
+  <Grid Opacity="{Binding Value, ElementName=OpacitySlider, Converter={StaticResource PreviewOpacity}}" Visibility="{Binding IsChecked, ElementName=EnableLighting, Converter={StaticResource PageVisibility}}">
+   <Border Margin="14" BorderBrush="{Binding Background, ElementName=ThemePreview}" BorderThickness="8" Opacity="{Binding Value, ElementName=GlowSlider, Converter={StaticResource PreviewOpacity}, ConverterParameter=0.22}" CornerRadius="{Binding Value, ElementName=RadiusSlider, Converter={StaticResource PreviewRadius}}"/>
+   <Border x:Name="LightingPreviewBorder" Margin="18" BorderBrush="{Binding Background, ElementName=ThemePreview}" BorderThickness="{Binding Value, ElementName=ThicknessSlider, Converter={StaticResource PreviewThickness}}" CornerRadius="{Binding Value, ElementName=RadiusSlider, Converter={StaticResource PreviewRadius}}"/>
+  </Grid>
+  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock Text="{Binding SelectedItem.Content, ElementName=LightingSelectionMode, FallbackValue=Manual}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Text="Accent &amp; outline" Style="{StaticResource GlassMutedText}" HorizontalAlignment="Center" Margin="0,5,0,0"/></StackPanel>
+ </Grid>
+</Border>
+<TextBlock Text="Actual color flow and audio response play on the desktop; this is a shape and accent preview." Style="{StaticResource GlassMutedText}" Margin="0,9,0,0"/></StackPanel></Border><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Effect &amp; audio" Style="{StaticResource GlassSectionTitle}"/><TextBlock Text="Selection mode" Margin="0,0,0,7"/><ComboBox x:Name="LightingSelectionMode" SelectedIndex="0" Margin="0,0,0,15"><ComboBoxItem Content="Manual"/><ComboBoxItem Content="Automatic"/><ComboBoxItem Content="Shuffle"/><ComboBoxItem Content="Fully Generative"/></ComboBox><TextBlock Text="Animation effect" Margin="0,0,0,7"/><ComboBox x:Name="AnimationMode" SelectedIndex="0" Margin="0,0,0,15"><ComboBoxItem Content="Static"/><ComboBoxItem Content="Breathing"/><ComboBoxItem Content="Pulse"/><ComboBoxItem Content="RGB"/><ComboBoxItem Content="Audio Reactive"/><ComboBoxItem Content="Bass Sync"/><ComboBoxItem Content="Beat Sync"/><ComboBoxItem Content="Spectrum RGB"/><ComboBoxItem Content="Aurora Flow"/><ComboBoxItem Content="RGB Wave"/><ComboBoxItem Content="Neon Pulse"/><ComboBoxItem Content="Electric Lightning"/><ComboBoxItem Content="Comet Trail"/><ComboBoxItem Content="Liquid Flow"/><ComboBoxItem Content="Bass Explosion"/><ComboBoxItem Content="Spectrum"/><ComboBoxItem Content="Corner Pulse"/><ComboBoxItem Content="Fire &amp; Ice"/><ComboBoxItem Content="Breathing Glow"/><ComboBoxItem Content="Generative Lighting"/></ComboBox><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Animation speed" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=SpeedSlider, StringFormat=F0}"/></Grid>
+      <Slider x:Name="SpeedSlider" Minimum="0" Maximum="100" Value="50" AutoToolTipPlacement="TopLeft" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Audio sensitivity" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=SensitivitySlider, StringFormat=F0}"/></Grid>
+      <Slider x:Name="SensitivitySlider" Minimum="0" Maximum="100" Value="70" AutoToolTipPlacement="TopLeft" Margin="0,0,0,13"/></StackPanel></Border><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Color palette" Style="{StaticResource GlassSectionTitle}"/><TextBlock Text="Palette mode" Margin="0,0,0,7"/><ComboBox x:Name="BorderPaletteMode" SelectedIndex="0" Margin="0,0,0,15"><ComboBoxItem Content="Style Colors"/><ComboBoxItem Content="Single Color"/><ComboBoxItem Content="Dual Color"/><ComboBoxItem Content="Multicolor"/></ComboBox><WrapPanel Margin="0,0,0,8"><Button Background="#FF3469" Tag="#FF3469" Click="Color_Click" Style="{StaticResource GlassSwatch}" ToolTip="#FF3469" AutomationProperties.Name="Select #FF3469"/><Button Background="#FF3030" Tag="#FF3030" Click="Color_Click" Style="{StaticResource GlassSwatch}" ToolTip="#FF3030" AutomationProperties.Name="Select #FF3030"/><Button Background="#A855F7" Tag="#A855F7" Click="Color_Click" Style="{StaticResource GlassSwatch}" ToolTip="#A855F7" AutomationProperties.Name="Select #A855F7"/><Button Background="#387BFF" Tag="#387BFF" Click="Color_Click" Style="{StaticResource GlassSwatch}" ToolTip="#387BFF" AutomationProperties.Name="Select #387BFF"/><Button Background="#22D3EE" Tag="#22D3EE" Click="Color_Click" Style="{StaticResource GlassSwatch}" ToolTip="#22D3EE" AutomationProperties.Name="Select #22D3EE"/><Button Background="#22C55E" Tag="#22C55E" Click="Color_Click" Style="{StaticResource GlassSwatch}" ToolTip="#22C55E" AutomationProperties.Name="Select #22C55E"/><Button Background="#FFFFFF" Tag="#FFFFFF" Click="Color_Click" Style="{StaticResource GlassSwatch}" ToolTip="#FFFFFF" AutomationProperties.Name="Select #FFFFFF"/></WrapPanel><TextBox x:Name="HexColor" Text="#FF3469" Visibility="Collapsed"/>
+<TextBox x:Name="BorderSecondColor" Text="#A855F7" Visibility="Collapsed"/>
+<TextBox x:Name="BorderThirdColor" Text="#EC4899" Visibility="Collapsed"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="9"/><ColumnDefinition Width="*"/><ColumnDefinition Width="9"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+ <StackPanel><TextBlock Text="Primary" Margin="0,0,0,7"/><Button x:Name="HexColorWheel" Content="Choose color" Click="OpenColorWheel" Height="40" Padding="3"/></StackPanel>
+ <StackPanel Grid.Column="2"><TextBlock Text="Secondary" Margin="0,0,0,7"/><Button x:Name="BorderSecondColorWheel" Content="Choose color" Click="OpenColorWheel" Height="40" Padding="3"/></StackPanel>
+ <StackPanel Grid.Column="4"><TextBlock Text="Third" Margin="0,0,0,7"/><Button x:Name="BorderThirdColorWheel" Content="Choose color" Click="OpenColorWheel" Height="40" Padding="3"/></StackPanel>
+</Grid></StackPanel></Border><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Border appearance" Style="{StaticResource GlassSectionTitle}"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Thickness" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=ThicknessSlider, StringFormat=F0}"/></Grid>
+      <Slider x:Name="ThicknessSlider" Minimum="1" Maximum="15" Value="1" AutoToolTipPlacement="TopLeft" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Corner radius" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=RadiusSlider, StringFormat=F0}"/></Grid>
+      <Slider x:Name="RadiusSlider" Minimum="0" Maximum="50" Value="0" AutoToolTipPlacement="TopLeft" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Glow intensity" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=GlowSlider, StringFormat=F0}"/></Grid>
+      <Slider x:Name="GlowSlider" Minimum="0" Maximum="100" Value="65" AutoToolTipPlacement="TopLeft" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Opacity (%)" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=OpacitySlider, StringFormat=F0}"/></Grid>
+      <Slider x:Name="OpacitySlider" Minimum="0" Maximum="100" Value="100" AutoToolTipPlacement="TopLeft" Margin="0,0,0,13"/><Grid Margin="0,0,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="Inset from edge" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource GlassValue}" Text="{Binding Value, ElementName=MarginSlider, StringFormat=F0}"/></Grid>
+      <Slider x:Name="MarginSlider" Minimum="0" Maximum="30" Value="5" AutoToolTipPlacement="TopLeft" Margin="0,0,0,13"/></StackPanel></Border></StackPanel></ScrollViewer></Grid><Grid Style="{StaticResource GlassPageHost}" Visibility="{Binding IsChecked, ElementName=NavSettings, Converter={StaticResource PageVisibility}}">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+<DockPanel Margin="3,6,0,24" LastChildFill="True"><TextBlock Text="Settings" Style="{StaticResource GlassPageTitle}"/></DockPanel>
+<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+<StackPanel Margin="2,0,12,5">
+<Border x:Name="UpdateCenterCard" Style="{StaticResource GlassCard}" Margin="0,0,0,16">
+ <StackPanel>
+  <TextBlock Text="Software update" Style="{StaticResource GlassSectionTitle}"/>
+  <TextBlock x:Name="UpdateCurrentVersion" Style="{StaticResource GlassMutedText}" Margin="0,0,0,8"/>
+  <TextBlock x:Name="UpdateStatus" Text="Ready to check for updates." TextWrapping="Wrap" Margin="0,0,0,10" AutomationProperties.LiveSetting="Polite"/>
+  <ProgressBar x:Name="UpdateProgress" Minimum="0" Maximum="100" Height="6" Visibility="Collapsed" Margin="0,0,0,13"/>
+  <WrapPanel>
+   <Button x:Name="UpdateCheckButton" Content="Check for updates" Click="CheckUpdates_Click" Margin="0,0,8,8"/>
+   <Button x:Name="UpdateInstallButton" Content="Download &amp; install" Click="InstallUpdate_Click" Style="{StaticResource GlassPrimaryButton}" IsEnabled="False" Margin="0,0,8,8"/>
+   <Button x:Name="UpdateCancelButton" Content="Cancel" Click="CancelUpdate_Click" Visibility="Collapsed" Margin="0,0,8,8"/>
+  </WrapPanel>
+  <TextBlock Text="Stable releases only. Automatic checks on startup and every six hours; installation always requires your approval." TextWrapping="Wrap" Style="{StaticResource GlassMutedText}"/>
+ </StackPanel>
+</Border>
+<Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Display &amp; performance" Style="{StaticResource GlassSectionTitle}"/><TextBlock Text="Choose the target display and animation frame cap, or change startup and tray behavior." Style="{StaticResource GlassMutedText}" Margin="0,0,0,15"/>
+<Button Content="Open product settings" Click="ProductSettings_Click" Style="{StaticResource GlassPrimaryButton}" HorizontalAlignment="Left"/></StackPanel></Border><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Presets &amp; profiles" Style="{StaticResource GlassSectionTitle}"/><TextBlock Text="Save, import or apply your lighting and lyrics settings together." Style="{StaticResource GlassMutedText}" Margin="0,0,0,15"/>
+<Button Content="Manage presets and profiles" Click="ManageProfiles_Click" HorizontalAlignment="Left"/></StackPanel></Border><Border Style="{StaticResource GlassCard}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Application" Style="{StaticResource GlassSectionTitle}"/><Button Content="About AuraSync" Click="AboutAuraSync_Click" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+<Button Content="Reset to defaults" Click="Reset_Click" Background="#5543384C" BorderBrush="#A6BE88A5" HorizontalAlignment="Left"/></StackPanel></Border></StackPanel></ScrollViewer></Grid>   </Grid>
+  </Grid>
+ </Grid>
+</Window>

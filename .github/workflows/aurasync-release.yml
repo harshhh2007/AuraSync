@@ -1,0 +1,147 @@
+name: AuraSync Windows build and release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (X.Y.Z, e.g. 3.0.0)'
+        required: true
+        default: '3.0.0'
+        type: string
+      publish:
+        description: 'Publish installer to the official public AuraSync releases'
+        required: true
+        default: false
+        type: boolean
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/aurasync-release.yml'
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurasync-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2025
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Validate stable version
+        id: version
+        shell: pwsh
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $version = $env:MANUAL_VERSION }
+          elseif ($env:GITHUB_REF_TYPE -eq 'tag') { $version = $env:GITHUB_REF_NAME.TrimStart('v') }
+          else { $version = ([xml](Get-Content src/AuraSync/AuraSync.csproj -Raw)).Project.PropertyGroup.Version }
+          if ($version -cnotmatch '\A(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\z') { throw 'Invalid stable version.' }
+          foreach ($part in $version.Split('.')) { if ([int]$part -gt 65534) { throw 'Version component too large.' } }
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") { throw 'Invalid tag.' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - name: Run updater checks (mocked HTTP, no executables launched)
+        shell: pwsh
+        run: |
+          dotnet run --project tests/UpdaterChecks/UpdaterChecks.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Updater checks failed.' }
+      - name: Publish self-contained Windows x64 application
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $publish = Join-Path $env:RUNNER_TEMP 'AuraSync-publish'
+          $version = $env:VERSION
+          dotnet publish src/AuraSync/AuraSync.csproj -c Release -r win-x64 --self-contained true -o $publish "-p:Version=$version" "-p:AssemblyVersion=$version.0" "-p:FileVersion=$version.0"
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
+          $exe = Join-Path $publish 'AuraSync.exe'
+          if (!(Test-Path -LiteralPath $exe)) { throw 'Published executable missing.' }
+          if ([System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion -ne "$version.0") { throw 'Incorrect executable version.' }
+      - name: Find Inno Setup 6
+        id: inno
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed.' }
+          }
+          if (!(Test-Path -LiteralPath $iscc)) { throw 'ISCC.exe not found.' }
+          "path=$iscc" >> $env:GITHUB_OUTPUT
+      - name: Compile versioned installer and SHA-256
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          ISCC: ${{ steps.inno.outputs.path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $publish = Join-Path $env:RUNNER_TEMP 'AuraSync-publish'
+          $out = Join-Path $env:RUNNER_TEMP 'AuraSync-release'
+          New-Item -ItemType Directory -Path $out -Force | Out-Null
+          $version = $env:VERSION
+          & $env:ISCC "/DAppVersion=$version" "/DPublishDir=$publish" "/DInstallerDir=$out" "src/AuraSync/AuraSync.iss"
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup build failed.' }
+          $setup = Join-Path $out "AuraSync_Setup_v$version.exe"
+          if (!(Test-Path -LiteralPath $setup)) { throw 'Installer missing.' }
+          if ((Get-Item -LiteralPath $setup).Length -gt 512MB) { throw 'Installer exceeds app updater limit.' }
+          $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$setup.sha256", $hash + "`n", [Text.Encoding]::ASCII)
+      - name: Upload installer build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AuraSync-v${{ steps.version.outputs.version }}-installer
+          path: ${{ runner.temp }}/AuraSync-release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.publish == true)
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AuraSync-v${{ needs.build.outputs.version }}-installer
+          path: release-files
+      - name: Verify release artifact and publish stable release
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = 'harshhh2007/AuraSync'
+          if ($env:GITHUB_REPOSITORY -ne $target) { throw 'Release publication is restricted to the official AuraSync repository.' }
+          $version = $env:VERSION
+          $tag = "v$version"
+          $setup = "release-files/AuraSync_Setup_$tag.exe"
+          $sum = "$setup.sha256"
+          $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ((Get-Content -LiteralPath $sum -Raw).Trim() -cne $hash) { throw 'Release artifact checksum mismatch.' }
+          # Never overwrite a published version or an incomplete draft.
+          gh release view $tag --repo $target *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'A release with this version already exists. Review it or use a new version.' }
+          # Publish only when both files have uploaded successfully.
+          gh release create $tag $setup $sum --repo $target --draft --title "AuraSync $version" --notes "AuraSync Windows x64. In-app updates use the versioned installer and SHA-256 checksum."
+          if ($LASTEXITCODE -ne 0) { throw 'Release creation failed. Inspect GitHub Releases for a draft.' }
+          gh release edit $tag --repo $target --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Draft was not published. Inspect GitHub Releases.' }

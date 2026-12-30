@@ -1,0 +1,28 @@
+{
+  "Version": 1,
+  "Kind": "edge",
+  "Name": "Midnight Liquid",
+  "Sliders": {
+    "ThicknessSlider": 3,
+    "RadiusSlider": 22,
+    "GlowSlider": 78,
+    "OpacitySlider": 100,
+    "MarginSlider": 2,
+    "SpeedSlider": 45,
+    "SensitivitySlider": 65
+  },
+  "Toggles": {
+    "EnableLighting": true
+  },
+  "Choices": {
+    "BorderPaletteMode": "Dual Color",
+    "LightingSelectionMode": "Manual",
+    "AnimationMode": "Liquid Flow"
+  },
+  "Colors": {
+    "HexColor": "#7798FF",
+    "BorderSecondColor": "#D89DFF",
+    "BorderThirdColor": "#EC4899"
+  },
+  "LyricsStyle": null
+}

@@ -1,0 +1,32 @@
+{
+  "Version": 1,
+  "Kind": "lyrics",
+  "Name": "Liquid Motion - Aurora Ink",
+  "Sliders": {
+    "LyricsSizeSlider": 63,
+    "LyricsOffsetSlider": 0,
+    "BackgroundTransparencySlider": 100,
+    "LyricX": 50,
+    "LyricY": 50,
+    "LyricOpacity": 100,
+    "LyricSpeed": 100,
+    "LyricIntensity": 110,
+    "LyricRotation": 50,
+    "LyricGlow": 55
+  },
+  "Toggles": {
+    "EnableLyrics": true,
+    "LyricAnimations": true,
+    "LyricDecorations": true,
+    "LyricGlowEnabled": true,
+    "LyricNext": true
+  },
+  "Choices": {
+    "LyricFont": "Segoe UI",
+    "LyricsModeSelector": "Manual"
+  },
+  "Colors": {
+    "LyricsColor": "#D7F1FF"
+  },
+  "LyricsStyle": "LiquidMotion"
+}

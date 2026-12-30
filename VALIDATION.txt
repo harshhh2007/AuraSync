@@ -1,0 +1,5 @@
+PASS: 93 original source/asset/preset files byte-identical, all existing project files present.
+PASS: XAML/XML, event hookups, version/installer identity, exit and relaunch contract, lexical checks.
+PASS: workflow YAML, opt-in publication, artifact build + hash + draft publication, private source token wiring.
+PASS: fixed origin, redirect allowlist, bounded asset, SHA-256 before execution, cancel and installed-copy guard present.
+NOT RUN: .NET mock harness, WPF compilation, Inno Setup, GitHub Actions, Windows update installation (no .NET SDK/Windows in this workspace).

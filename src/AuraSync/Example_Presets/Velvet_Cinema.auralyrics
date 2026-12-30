@@ -1,0 +1,32 @@
+{
+  "Version": 1,
+  "Kind": "lyrics",
+  "Name": "Velvet Cinema",
+  "Sliders": {
+    "LyricsSizeSlider": 58,
+    "LyricsOffsetSlider": 0,
+    "BackgroundTransparencySlider": 100,
+    "LyricX": 50,
+    "LyricY": 50,
+    "LyricOpacity": 100,
+    "LyricSpeed": 85,
+    "LyricIntensity": 85,
+    "LyricRotation": 35,
+    "LyricGlow": 30
+  },
+  "Toggles": {
+    "EnableLyrics": true,
+    "LyricAnimations": true,
+    "LyricDecorations": true,
+    "LyricGlowEnabled": true,
+    "LyricNext": false
+  },
+  "Choices": {
+    "LyricFont": "Georgia",
+    "LyricsModeSelector": "Manual"
+  },
+  "Colors": {
+    "LyricsColor": "#FFF6DE"
+  },
+  "LyricsStyle": "VelvetCinema"
+}

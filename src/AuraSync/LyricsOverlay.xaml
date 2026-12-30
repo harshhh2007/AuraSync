@@ -1,0 +1,52 @@
+<Window x:Class="AuraSync.LyricsOverlay"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AuraSync Lyrics Overlay"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        Focusable="False"
+        WindowStartupLocation="Manual">
+
+    <Grid IsHitTestVisible="False"
+          ClipToBounds="True">
+
+        <!-- Main typography rendering surface -->
+
+        <Canvas x:Name="LyricsCanvas"
+                Background="Transparent"
+                ClipToBounds="True"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"/>
+
+        <!-- Next lyric for the original Romantic renderer -->
+
+        <TextBlock x:Name="NextLyric"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Bottom"
+                   TextAlignment="Center"
+                   TextWrapping="Wrap"
+                   MaxWidth="1000"
+                   Margin="40,0,40,65"
+                   FontFamily="Segoe UI"
+                   FontSize="22"
+                   Foreground="White"
+                   Opacity="0.35"
+                   Visibility="Collapsed">
+
+            <TextBlock.Effect>
+                <DropShadowEffect Color="Black"
+                                  BlurRadius="15"
+                                  ShadowDepth="2"
+                                  Opacity="0.8"/>
+            </TextBlock.Effect>
+
+        </TextBlock>
+
+    </Grid>
+
+</Window>

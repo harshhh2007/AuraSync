@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/Release/
+**/.vs/
+*.user
+*.suo
+*.zip
+*.exe
+*.dll
+*.pdb
+*.log

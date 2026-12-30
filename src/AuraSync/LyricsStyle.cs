@@ -1,0 +1,50 @@
+namespace AuraSync
+{
+    public enum LyricsStyle
+    {
+        RomanticAesthetic,
+        Cinematic,
+        Minimalist,
+        HipHop,
+        NeonCyberpunk,
+        DreamyLofi,
+        Karaoke,
+        KineticCollage,
+        DynamicIsland,
+        Constellation,
+        EmojiLyrics,
+        FloatingCards,
+        ChatBubble,
+        GenerativeAI,
+        GlassVerse,
+        AuroraKaraoke,
+        VelvetCinema,
+        EchoType,
+        OrbitVerse,
+        PrismCascade,
+        Typewriter,
+        FocusFlow,
+        PulseTypography,
+        HorizonScroll,
+        MotionDepth,
+        MotionGraphicsPro,
+        ConversationPro,
+        SemanticEmoji,
+        Liquid3D,
+        ParticleVerse,
+        DepthChat,
+        RomanticChat,
+        KineticChat,
+        MinimalChat,
+        Solid3D,
+        LiquidMotion
+    }
+
+    public enum LyricsSelectionMode
+    {
+        Manual,
+        Automatic,
+        Shuffle,
+        FullyGenerative
+    }
+}

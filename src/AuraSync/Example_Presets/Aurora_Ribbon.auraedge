@@ -1,0 +1,28 @@
+{
+  "Version": 1,
+  "Kind": "edge",
+  "Name": "Aurora Ribbon",
+  "Sliders": {
+    "ThicknessSlider": 4,
+    "RadiusSlider": 20,
+    "GlowSlider": 75,
+    "OpacitySlider": 100,
+    "MarginSlider": 2,
+    "SpeedSlider": 55,
+    "SensitivitySlider": 70
+  },
+  "Toggles": {
+    "EnableLighting": true
+  },
+  "Choices": {
+    "BorderPaletteMode": "Multicolor",
+    "LightingSelectionMode": "Manual",
+    "AnimationMode": "Aurora Flow"
+  },
+  "Colors": {
+    "HexColor": "#4CE7C4",
+    "BorderSecondColor": "#68A7FA",
+    "BorderThirdColor": "#B29CFF"
+  },
+  "LyricsStyle": null
+}

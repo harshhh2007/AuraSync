@@ -1,0 +1,41 @@
+
+<Window x:Class="AuraSync.EdgeOverlay"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:AuraSync"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        Focusable="False">
+
+    <Grid IsHitTestVisible="False">
+
+        <Border x:Name="GlowBorder"
+                BorderBrush="#FF3469"
+                BorderThickness="1"
+                CornerRadius="0"
+                Margin="5">
+
+            <Border.Effect>
+                <DropShadowEffect
+                    x:Name="GlowEffect"
+                    Color="#FF3469"
+                    BlurRadius="35"
+                    ShadowDepth="0"
+                    Opacity="0.65"/>
+            </Border.Effect>
+
+        </Border>
+
+        <Border x:Name="SharpBorder"
+                BorderBrush="#FF3469"
+                BorderThickness="1"
+                CornerRadius="0"
+                Margin="5"/>
+
+    <local:AdvancedBorderSurface x:Name="AdvancedSurface" Visibility="Collapsed"/>
+    </Grid>
+</Window>

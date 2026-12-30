@@ -1,0 +1,32 @@
+{
+  "Version": 1,
+  "Kind": "lyrics",
+  "Name": "Solid Prism 3D",
+  "Sliders": {
+    "LyricsSizeSlider": 62,
+    "LyricsOffsetSlider": 0,
+    "BackgroundTransparencySlider": 100,
+    "LyricX": 50,
+    "LyricY": 50,
+    "LyricOpacity": 100,
+    "LyricSpeed": 90,
+    "LyricIntensity": 130,
+    "LyricRotation": 105,
+    "LyricGlow": 50
+  },
+  "Toggles": {
+    "EnableLyrics": true,
+    "LyricAnimations": true,
+    "LyricDecorations": true,
+    "LyricGlowEnabled": true,
+    "LyricNext": false
+  },
+  "Choices": {
+    "LyricFont": "Segoe UI",
+    "LyricsModeSelector": "Manual"
+  },
+  "Colors": {
+    "LyricsColor": "#D5C7FF"
+  },
+  "LyricsStyle": "Solid3D"
+}
