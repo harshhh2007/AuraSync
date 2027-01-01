@@ -408,6 +408,13 @@ namespace AuraSync
                 LyricsStyle.KineticChat => ("Here we go", "Rhythmic punch and scroll", "#F5B8FF", "Segoe UI"),
                 LyricsStyle.MinimalChat => ("A quiet moment", "Understated clean conversation", "#E8E4F0", "Segoe UI"),
                 LyricsStyle.Solid3D => ("3D LETTERS", "True perspective mesh + lighting", "#D1C1FF", "Segoe UI"),
+                LyricsStyle.GravityLyrics => ("FALL", "Damped word arrivals and bass impact", "#F9D7D7", "Segoe UI"),
+                LyricsStyle.LiquidGlassTypography => ("GLASS", "Reflective translucent glyphs and traveling light", "#B4E8FF", "Segoe UI"),
+                LyricsStyle.ParticleMorph => ("FORM", "Real glyph particles assemble into the next line", "#D6C1FF", "Segoe UI"),
+                LyricsStyle.InfiniteDepth => ("DEPTH", "Words approach and recede in perspective", "#C7D8FE", "Segoe UI"),
+                LyricsStyle.MotionStudio => ("KEYFRAME", "Custom motion timeline", "#C9A7FF", "Segoe UI"),
+                LyricsStyle.SemanticCinema => ("✦ MOON", "Meaning-aware atmospheric scenes", "#F6D9A9", "Segoe UI"),
+                LyricsStyle.WordStack => ("STAY", "Upcoming words descend; active word drops into depth", "#FBE9DC", "Segoe UI"),
                 LyricsStyle.LiquidMotion => ("FLOW", "Liquid ribbons and moving highlights inside glyphs", "#9CE9FF", "Segoe UI"),
                 LyricsStyle.ParticleVerse => ("Into the light", "Bounded procedural particle scenes", "#D7C0FF", "Segoe UI"),
                 _ => ("Music", "Lyrics animation", "#FFFFFF", "Segoe UI")
@@ -479,7 +486,7 @@ namespace AuraSync
         }
 
         private AlbumBackgroundMode SelectedBackgroundMode =>
-            (AlbumBackgroundMode)Math.Clamp(BackgroundModeSelector.SelectedIndex, 0, 4);
+            (AlbumBackgroundMode)Math.Clamp(BackgroundModeSelector.SelectedIndex, 0, (int)AlbumBackgroundMode.StudioBackground);
 
         private static string BackgroundModePath => System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

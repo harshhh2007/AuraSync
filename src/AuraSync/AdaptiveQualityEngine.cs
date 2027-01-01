@@ -7,8 +7,9 @@ namespace AuraSync
         private static int level, slow, healthy, cooldown;
         private static int targetFps = 60;
         public static int TargetFps { get => targetFps; set { if (targetFps != value) { targetFps = Math.Max(30, value); Reset(); } } }
-        public static double ParticleMultiplier => level == 0 ? 1 : level == 1 ? .65 : .35;
-        public static double GlowMultiplier => level == 0 ? 1 : level == 1 ? .70 : .40;
+        public static bool BatteryLimited {get;set;}
+        public static double ParticleMultiplier => Math.Min(BatteryLimited ? .45 : 1,level == 0 ? 1 : level == 1 ? .65 : .35);
+        public static double GlowMultiplier => Math.Min(BatteryLimited ? .5 : 1,level == 0 ? 1 : level == 1 ? .70 : .40);
         public static void Reset() { level = slow = healthy = cooldown = 0; }
         public static void Observe(bool valid, double fps)
         {

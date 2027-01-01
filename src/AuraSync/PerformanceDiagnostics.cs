@@ -75,7 +75,7 @@ namespace AuraSync
             if (disposed) return;
             double now = clock.Elapsed.TotalMilliseconds;
             double elapsed = Math.Max(1, now - lastSample);
-            AdaptiveQualityEngine.Observe(root.IsVisible && intervals >= 10, frames * 1000 / elapsed);
+            // Adaptive quality observes accepted animation frames in LightingAnimationEngine.
             process.Refresh();
             TimeSpan cpu = process.TotalProcessorTime;
             double percent = Math.Clamp((cpu - lastCpu).TotalMilliseconds / elapsed / Environment.ProcessorCount * 100, 0, 100);

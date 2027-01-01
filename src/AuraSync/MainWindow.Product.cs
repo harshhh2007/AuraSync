@@ -12,7 +12,7 @@ using Forms = System.Windows.Forms;
 namespace AuraSync;
 public partial class MainWindow
 {
-    private sealed class ProductOptions { public bool MinimizeToTray {get;set;} = false; public bool CloseToTray {get;set;} public bool StartHidden {get;set;} public bool ProtectFullscreen {get;set;} = true; public string Monitor {get;set;} = ""; public int AnimationFps {get;set;} = 0; }
+    private sealed class ProductOptions { public bool MinimizeToTray {get;set;} = false; public bool CloseToTray {get;set;} public bool StartHidden {get;set;} public bool ProtectFullscreen {get;set;} = true; public string Monitor {get;set;} = ""; public int AnimationFps {get;set;} = 0; public bool AdaptiveFps {get;set;} = true; public bool BatterySaver {get;set;} = true; public bool SoftwareRendering {get;set;} = false; }
     private ProductOptions product = new();
     private Forms.NotifyIcon? tray;
     private System.Drawing.Icon? brandedTrayIcon;
@@ -28,7 +28,9 @@ public partial class MainWindow
     {
         try { if(File.Exists(ProductPath)) product=JsonSerializer.Deserialize<ProductOptions>(File.ReadAllText(ProductPath)) ?? new(); } catch(Exception ex) { ProductLog(ex); }
         DisplayTarget.DeviceName=product.Monitor;
-        RefreshFrameLimit();
+        ApplyRenderMode();
+        animation.HasActiveLyrics=()=>lyricsController.Enabled && currentMusic?.IsPlaying==true;
+        RefreshFrameLimit(true);
         var menu=new Forms.ContextMenuStrip();
         void Add(string title,Action action) => menu.Items.Add(title,null,(_,_)=>Dispatcher.Invoke(action));
         Add("Open AuraSync",OpenProductWindow); Add("Toggle lyrics",()=>EnableLyrics.IsChecked=EnableLyrics.IsChecked!=true); Add("Toggle edge lighting",()=>EnableLighting.IsChecked=EnableLighting.IsChecked!=true); Add("Presets",()=>{OpenProductWindow();ManageProfiles_Click(this,new RoutedEventArgs());}); Add("Pause / resume effects",ToggleEffects); Add("Settings",()=>{OpenProductWindow();ProductSettings_Click(this,new RoutedEventArgs());}); Add("Software update",OpenUpdateCenter); Add("Exit AuraSync",()=>{exitRequested=true;Close();});
@@ -45,7 +47,21 @@ public partial class MainWindow
         productTimer.Tick+=(_,_)=>{RefreshFrameLimit();bool blocked=product.ProtectFullscreen && DisplayTarget.ForegroundFullscreen();if(blocked!=fullscreenBlocked){fullscreenBlocked=blocked;RefreshEffects();}};
         productTimer.Start();
     }
-    private void RefreshFrameLimit(){int hz=DisplayTarget.RefreshRate();animation.TargetFps=product.AnimationFps<=0?hz:Math.Min(hz,Math.Max(30,product.AnimationFps));AdaptiveQualityEngine.TargetFps=animation.TargetFps;}
+    private long nextDisplayQuery;
+    private int detectedHz=60;
+    private void ApplyRenderMode()
+    {
+        System.Windows.Media.RenderOptions.ProcessRenderMode=product.SoftwareRendering?RenderMode.SoftwareOnly:RenderMode.Default;
+    }
+    private void RefreshFrameLimit(bool force=false)
+    {
+        long now=Environment.TickCount64;
+        if(force||now>=nextDisplayQuery){detectedHz=DisplayTarget.RefreshRate();nextDisplayQuery=now+5000;}
+        animation.TargetFps=product.AnimationFps<=0?detectedHz:Math.Min(detectedHz,Math.Max(30,product.AnimationFps));
+        if(animation.AdaptiveFps!=product.AdaptiveFps)AdaptiveQualityEngine.Reset();
+        animation.AdaptiveFps=product.AdaptiveFps;
+        animation.BatteryLimited=product.BatterySaver&&Forms.SystemInformation.PowerStatus.PowerLineStatus==Forms.PowerLineStatus.Offline;
+    }
     private void OpenProductWindow()
     {
         if(isClosing || exitRequested) return;
@@ -81,6 +97,10 @@ public partial class MainWindow
         var fps=new ComboBox{Margin=new Thickness(0,6,0,12)};panel.Children.Add(fps);
         void PopulateRates(){int hz=DisplayTarget.RefreshRate(displays.SelectedIndex<=0?"":displays.SelectedItem?.ToString());rateLabel.Text=$"Animation FPS • detected {hz} Hz";fps.Items.Clear();fps.Items.Add(new ComboBoxItem{Content="Auto (display maximum)",Tag=0});foreach(int rate in System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Distinct(System.Linq.Enumerable.Append(new[]{30,60,90,120,144,165,180,240,360},hz)),x=>x)){fps.Items.Add(new ComboBoxItem{Content=$"{rate} FPS",Tag=rate,IsEnabled=rate<=hz});}fps.SelectedIndex=0;foreach(ComboBoxItem item in fps.Items)if(item.IsEnabled&&(int)item.Tag==product.AnimationFps)fps.SelectedItem=item;}
         displays.SelectionChanged+=(_,_)=>PopulateRates();PopulateRates();
-        var save=new Button{Content="Save settings",Padding=new Thickness(12,9,12,9),Margin=new Thickness(0,10,0,4),IsDefault=true};save.Style=(Style)FindResource("GlassPrimaryButton");panel.Children.Add(save);save.Click+=(_,_)=>{try{using var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");if(startup.IsChecked==true){var exe=Environment.ProcessPath??throw new InvalidOperationException("Executable unavailable");if(Path.GetFileNameWithoutExtension(exe).Equals("dotnet",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Use the published AuraSync executable for startup.");key.SetValue("AuraSync","\""+exe+"\"");}else key.DeleteValue("AuraSync",false);product=new ProductOptions{MinimizeToTray=min.IsChecked==true,CloseToTray=close.IsChecked==true,StartHidden=hidden.IsChecked==true,ProtectFullscreen=full.IsChecked==true,AnimationFps=(fps.SelectedItem as ComboBoxItem)?.Tag is int rate?rate:0,Monitor=displays.SelectedIndex<=0?"":displays.SelectedItem?.ToString()??""};Directory.CreateDirectory(Path.GetDirectoryName(ProductPath)!);File.WriteAllText(ProductPath,JsonSerializer.Serialize(product));DisplayTarget.DeviceName=product.Monitor;RefreshFrameLimit();overlay.RefreshDisplayTarget();lyricsController.RefreshDisplayTarget();win.Close();}catch(Exception ex){ProductLog(ex);MessageBox.Show(win,ex.Message,"AuraSync");}};win.ShowDialog();
+        var adaptive=Check("Adaptive FPS and effects quality",product.AdaptiveFps);
+        var battery=Check("Battery saver (30 FPS cap)",product.BatterySaver);
+        var software=Check("CPU-only rendering (restart recommended)",product.SoftwareRendering);
+        panel.Children.Add(new TextBlock{Text=$"WPF hardware tier: {System.Windows.Media.RenderCapability.Tier >> 16}  •  Effective cap: {animation.EffectiveFps} FPS\nMeasured animation: {animation.ObservedFps:F1} FPS  •  CPU frame work: {animation.FrameWorkMs:F2} ms",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,9,0,8)});
+        var save=new Button{Content="Save settings",Padding=new Thickness(12,9,12,9),Margin=new Thickness(0,10,0,4),IsDefault=true};save.Style=(Style)FindResource("GlassPrimaryButton");panel.Children.Add(save);save.Click+=(_,_)=>{try{using var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");if(startup.IsChecked==true){var exe=Environment.ProcessPath??throw new InvalidOperationException("Executable unavailable");if(Path.GetFileNameWithoutExtension(exe).Equals("dotnet",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Use the published AuraSync executable for startup.");key.SetValue("AuraSync","\""+exe+"\"");}else key.DeleteValue("AuraSync",false);product=new ProductOptions{MinimizeToTray=min.IsChecked==true,CloseToTray=close.IsChecked==true,StartHidden=hidden.IsChecked==true,ProtectFullscreen=full.IsChecked==true,AdaptiveFps=adaptive.IsChecked==true,BatterySaver=battery.IsChecked==true,SoftwareRendering=software.IsChecked==true,AnimationFps=(fps.SelectedItem as ComboBoxItem)?.Tag is int rate?rate:0,Monitor=displays.SelectedIndex<=0?"":displays.SelectedItem?.ToString()??""};Directory.CreateDirectory(Path.GetDirectoryName(ProductPath)!);File.WriteAllText(ProductPath,JsonSerializer.Serialize(product));DisplayTarget.DeviceName=product.Monitor;ApplyRenderMode();RefreshFrameLimit(true);overlay.RefreshDisplayTarget();lyricsController.RefreshDisplayTarget();win.Close();}catch(Exception ex){ProductLog(ex);MessageBox.Show(win,ex.Message,"AuraSync");}};win.ShowDialog();
     }
 }

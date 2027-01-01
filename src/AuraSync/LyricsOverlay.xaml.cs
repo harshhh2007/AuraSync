@@ -68,6 +68,13 @@ namespace AuraSync
             }
         }
 
+        internal void AdvanceBackdrop(MusicAnalysisInfo audio)
+        {
+            if (!closed && presenting && backgroundTransparency < 100 && backgroundMode.IsCinematic())
+                albumView.Advance(styleSettings.EnableAnimations,styleSettings.AnimationIntensity,styleSettings.AnimationSpeed,audio);
+            else albumView.SuspendMotion();
+        }
+
         internal void SetBackgroundMusic(MusicInfo? music)
         {
             if (closed) return;
@@ -181,11 +188,91 @@ namespace AuraSync
             backdrop.BeginAnimation(UIElement.OpacityProperty, animation);
         }
 
+        // The new word-stack style has cinematic playback entrance/exit. This
+        // animation is independent of lyric time so pausing never advances words.
+        private readonly TranslateTransform wordStackPlaybackShift = new();
+        private readonly ScaleTransform wordStackPlaybackScale = new(1,1);
+        private int wordStackPlaybackVersion;
+        private bool wordStackLeaving, wordStackPlaybackActive;
+
+        private bool UsesWordStackPlayback =>
+            (ActiveStyle == LyricsStyle.WordStack || ActiveStyle == LyricsStyle.MotionStudio || CinematicLyricsRenderer.Supports(ActiveStyle)) && !backgroundMode.IsCoverOnly() &&
+            styleSettings.EnableAnimations && styleSettings.AnimationIntensity > 0;
+
+        private void ResetWordStackPlayback()
+        {
+            ++wordStackPlaybackVersion;
+            wordStackLeaving = false;
+            if (!wordStackPlaybackActive) return;
+            wordStackPlaybackActive = false;
+            LyricsCanvas.BeginAnimation(UIElement.OpacityProperty, null);
+            LyricsCanvas.Opacity = 1;
+            wordStackPlaybackShift.BeginAnimation(TranslateTransform.YProperty, null);
+            wordStackPlaybackShift.Y = 0;
+            wordStackPlaybackScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            wordStackPlaybackScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            wordStackPlaybackScale.ScaleX = wordStackPlaybackScale.ScaleY = 1;
+            LyricsCanvas.RenderTransform = Transform.Identity;
+        }
+
+        private void AnimateWordStackPlayback(bool entering, bool continuing)
+        {
+            int version = ++wordStackPlaybackVersion;
+            wordStackLeaving = !entering;
+            double travel = Math.Clamp(LyricsCanvas.ActualHeight * .095, 30, 100);
+            double oldOpacity = continuing ? LyricsCanvas.Opacity : entering ? 0 : 1;
+            double oldY = continuing ? wordStackPlaybackShift.Y : entering ? -travel : 0;
+            double oldScaleX = continuing ? wordStackPlaybackScale.ScaleX : entering ? .82 : 1;
+            double oldScaleY = continuing ? wordStackPlaybackScale.ScaleY : entering ? .82 : 1;
+            LyricsCanvas.RenderTransformOrigin = new Point(
+                WordStackMotion.Unit(styleSettings.PositionX), WordStackMotion.Unit(styleSettings.PositionY));
+            if (!wordStackPlaybackActive)
+            {
+                wordStackPlaybackActive = true;
+                var transform = new TransformGroup();
+                transform.Children.Add(wordStackPlaybackScale);
+                transform.Children.Add(wordStackPlaybackShift);
+                LyricsCanvas.RenderTransform = transform;
+            }
+            double seconds = entering ? .32 : .27;
+            DoubleAnimation Motion(double from,double to) => new(from,to,new Duration(TimeSpan.FromSeconds(seconds)))
+            {
+                FillBehavior=FillBehavior.Stop,
+                EasingFunction=new QuinticEase{EasingMode=entering?EasingMode.EaseOut:EasingMode.EaseIn}
+            };
+            var opacity = Motion(oldOpacity, entering ? 1 : 0);
+            opacity.Completed += (_, _) =>
+            {
+                if (closed || version != wordStackPlaybackVersion) return;
+                if (!entering && !presenting)
+                {
+                    LyricsCanvas.Visibility = Visibility.Hidden;
+                    Hide();
+                    ResetWordStackPlayback();
+                }
+                else if (entering && presenting) ResetWordStackPlayback();
+            };
+            LyricsCanvas.BeginAnimation(UIElement.OpacityProperty,null);
+            LyricsCanvas.Opacity=entering?1:0;
+            wordStackPlaybackShift.BeginAnimation(TranslateTransform.YProperty,null);
+            wordStackPlaybackShift.Y=entering?0:travel;
+            wordStackPlaybackScale.BeginAnimation(ScaleTransform.ScaleXProperty,null);
+            wordStackPlaybackScale.BeginAnimation(ScaleTransform.ScaleYProperty,null);
+            wordStackPlaybackScale.ScaleX=wordStackPlaybackScale.ScaleY=entering?1:1.13;
+            LyricsCanvas.BeginAnimation(UIElement.OpacityProperty,opacity);
+            wordStackPlaybackShift.BeginAnimation(TranslateTransform.YProperty,Motion(oldY,wordStackPlaybackShift.Y));
+            wordStackPlaybackScale.BeginAnimation(ScaleTransform.ScaleXProperty,Motion(oldScaleX,wordStackPlaybackScale.ScaleX));
+            wordStackPlaybackScale.BeginAnimation(ScaleTransform.ScaleYProperty,Motion(oldScaleY,wordStackPlaybackScale.ScaleY));
+        }
+
         public void PresentLyrics()
         {
             if (closed || presenting) return;
+            bool resumeDuringExit = wordStackLeaving;
             presenting = true;
             LyricsCanvas.Visibility = backgroundMode.IsCoverOnly() ? Visibility.Hidden : Visibility.Visible;
+            if (UsesWordStackPlayback) AnimateWordStackPlayback(true, resumeDuringExit);
+            else ResetWordStackPlayback();
             if (!IsVisible) Show();
             FadeBackdrop(1 - backgroundTransparency / 100, false);
             UpdateNextLyric();
@@ -195,8 +282,17 @@ namespace AuraSync
         {
             if (closed || (!presenting && !immediate)) return;
             presenting = false;
-            LyricsCanvas.Visibility = Visibility.Hidden;
+            albumView.SuspendMotion();
             NextLyric.Visibility = Visibility.Collapsed;
+            if (!immediate && UsesWordStackPlayback && LyricsCanvas.Visibility == Visibility.Visible)
+            {
+                // Do not let a clear backdrop hide the window before the word exit.
+                FadeBackdrop(0, false);
+                AnimateWordStackPlayback(false, wordStackPlaybackActive);
+                return;
+            }
+            ResetWordStackPlayback();
+            LyricsCanvas.Visibility = Visibility.Hidden;
             if (immediate)
             {
                 ++backdropVersion;
@@ -544,6 +640,12 @@ namespace AuraSync
             if (closed)
                 return;
 
+            // Switching away from the word stack cancels pending playback motion.
+            if(style!=LyricsStyle.WordStack && style!=LyricsStyle.MotionStudio && !CinematicLyricsRenderer.Supports(style) && wordStackPlaybackActive)
+            {
+                ResetWordStackPlayback();
+                if(!presenting){LyricsCanvas.Visibility=Visibility.Hidden;Hide();}
+            }
             UpdateNextLyric();
 
             StyleChanged?.Invoke(style);

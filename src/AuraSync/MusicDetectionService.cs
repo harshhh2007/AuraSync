@@ -121,9 +121,9 @@ namespace AuraSync
                 artworkAttempts = 0;
                 retryArtworkAt = DateTimeOffset.MinValue;
             }
-            // Some media sessions publish the artwork after title metadata.
-            // Retry at most five times, not at every 200 ms metadata poll.
-            if ((cachedCover == null || Math.Max(cachedCover.PixelWidth, cachedCover.PixelHeight) < 1024) && artworkAttempts < 5 && DateTimeOffset.UtcNow >= retryArtworkAt)
+            // Some media sessions publish a small thumbnail before their final artwork.
+            // Retry small/missing art at most five times, not every metadata poll.
+            if ((cachedCover == null || Math.Min(cachedCover.PixelWidth, cachedCover.PixelHeight) < 1440) && artworkAttempts < 5 && DateTimeOffset.UtcNow >= retryArtworkAt)
             {
                 artworkAttempts++;
                 retryArtworkAt = DateTimeOffset.UtcNow.AddSeconds(2);
@@ -133,7 +133,9 @@ namespace AuraSync
                     {
                         var artwork = await LoadArtworkAsync(media.Thumbnail);
                         if (artwork != null && (cachedCover == null ||
-                            (long)artwork.PixelWidth * artwork.PixelHeight > (long)cachedCover.PixelWidth * cachedCover.PixelHeight))
+                            Math.Min(artwork.PixelWidth, artwork.PixelHeight) > Math.Min(cachedCover.PixelWidth, cachedCover.PixelHeight) ||
+                            (Math.Min(artwork.PixelWidth, artwork.PixelHeight) == Math.Min(cachedCover.PixelWidth, cachedCover.PixelHeight) &&
+                             (long)artwork.PixelWidth * artwork.PixelHeight > (long)cachedCover.PixelWidth * cachedCover.PixelHeight)))
                         {
                             cachedCover = artwork;
                             cachedArtwork = AlbumArtworkPalette.Extract(artwork);

@@ -18,7 +18,7 @@ namespace AuraSync
             // per-frame intelligence snapshots for its renderers.
             if(!UsesMotionRenderer) activeRenderer?.UpdateIntelligence(Intelligence);
         }
-        internal bool UsesMotionRenderer => activeRenderer is Phase22LyricsRenderer or MotionChatRenderer or GenerativeLyricsDirector or Solid3DLyricsRenderer or LiquidMotionLyricsRenderer;
+        internal bool UsesMotionRenderer => activeRenderer is Phase22LyricsRenderer or MotionChatRenderer or GenerativeLyricsDirector or Solid3DLyricsRenderer or LiquidMotionLyricsRenderer or WordStackLyricsRenderer or CinematicLyricsRenderer or MotionStudioRenderer;
 
         private readonly AutomaticStyleSelector
             automaticSelector = new();
@@ -100,7 +100,13 @@ namespace AuraSync
             foreach (LyricsStyle value in Phase22LyricsRenderer.Styles)
             {
                 LyricsStyle style = value;
-                RegisterRenderer(style, target => style==LyricsStyle.LiquidMotion
+                RegisterRenderer(style, target => style == LyricsStyle.MotionStudio
+                    ? (ILyricsRenderer)new MotionStudioRenderer(target)
+                    : CinematicLyricsRenderer.Supports(style)
+                    ? (ILyricsRenderer)new CinematicLyricsRenderer(target,style)
+                    : style==LyricsStyle.WordStack
+                    ? (ILyricsRenderer)new WordStackLyricsRenderer(target)
+                    : style==LyricsStyle.LiquidMotion
                     ? (ILyricsRenderer)new LiquidMotionLyricsRenderer(target)
                     : style==LyricsStyle.Solid3D
                     ? (ILyricsRenderer)new Solid3DLyricsRenderer(target)
@@ -213,6 +219,13 @@ namespace AuraSync
                 LyricsStyle.MinimalChat => "Minimal Chat",
                 LyricsStyle.Solid3D => "Solid 3D • Mesh Lyrics",
                 LyricsStyle.LiquidMotion => "Liquid Motion • Inner Flow",
+                LyricsStyle.WordStack => "Word Stack • Depth Drop",
+                LyricsStyle.GravityLyrics => "Gravity Lyrics",
+                LyricsStyle.LiquidGlassTypography => "Liquid Glass Typography",
+                LyricsStyle.ParticleMorph => "Particle Morph",
+                LyricsStyle.InfiniteDepth => "Infinite Depth",
+                LyricsStyle.SemanticCinema => "Semantic Cinema",
+                LyricsStyle.MotionStudio => "Motion Studio",
 
                 _ => style.ToString()
             };
@@ -474,7 +487,7 @@ namespace AuraSync
         {
             var available = renderers.Keys
                 .Where(style =>
-                    style != ActiveStyle)
+                    style != ActiveStyle && style != LyricsStyle.MotionStudio)
                 .ToArray();
 
             if (available.Length == 0)
@@ -684,7 +697,7 @@ namespace AuraSync
             nextLyric = frame.NextLyric;
             latestTiming = previousPlaybackFrame = frame;
             intelligence.UpdateTiming(frame);
-            if (discontinuity || (repeated && activeRenderer is not MotionChatRenderer && activeRenderer is not GenerativeLyricsDirector))
+            if (discontinuity || (repeated && activeRenderer is not MotionChatRenderer && activeRenderer is not GenerativeLyricsDirector && activeRenderer is not WordStackLyricsRenderer && activeRenderer is not CinematicLyricsRenderer))
                 activeRenderer?.Clear();
             PublishIntelligence();
             if (discontinuity || repeated || contentChanged)

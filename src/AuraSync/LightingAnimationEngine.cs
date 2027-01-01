@@ -23,6 +23,14 @@ namespace AuraSync
         private double lastVisual=-1, nextVisual;
         private TimeSpan lastRenderingTime=TimeSpan.MinValue;
         private int targetFps=60;
+        private readonly FrameBudgetGovernor budget=new();
+        private bool idle;
+        public bool AdaptiveFps {get;set;}=true;
+        public bool BatteryLimited {get;set;}
+        public Func<bool>? HasActiveLyrics {get;set;}
+        public int EffectiveFps => budget.Effective;
+        public double ObservedFps => budget.ObservedFps;
+        public double FrameWorkMs => budget.WorkMs;
         public event Action? LyricsVisualFrame;
         public bool VisualsEnabled {get;set;}=true;
         public int TargetFps {get=>targetFps;set{int fps=Math.Clamp(value,30,1000);if(fps!=targetFps){targetFps=fps;nextVisual=0;}}}
@@ -100,7 +108,7 @@ namespace AuraSync
             audio.Start();
 
             timer.Start();
-            lastVisual=-1; nextVisual=0; lastRenderingTime=TimeSpan.MinValue;
+            lastVisual=-1; nextVisual=0; lastRenderingTime=TimeSpan.MinValue; budget.Reset(); idle=false;
             CompositionTarget.Rendering += RenderVisual;
         }
 
@@ -135,7 +143,16 @@ namespace AuraSync
             if(args is not RenderingEventArgs render || render.RenderingTime==lastRenderingTime)return;
             lastRenderingTime=render.RenderingTime;
             double now=clock.Elapsed.TotalSeconds;
-            double interval=1.0/targetFps;
+            if (!VisualsEnabled && HasActiveLyrics?.Invoke()==false)
+            {
+                if(!idle){idle=true;budget.Reset();lastVisual=-1;nextVisual=0;}
+                return;
+            }
+            if(idle){idle=false;lastVisual=-1;nextVisual=0;budget.Reset();}
+            if(budget.Configure(targetFps,AdaptiveFps,BatteryLimited))nextVisual=0;
+            AdaptiveQualityEngine.TargetFps=budget.Effective;
+            AdaptiveQualityEngine.BatteryLimited=BatteryLimited;
+            double interval=1.0/budget.Effective;
             // Schedule against the compositor clock; update animation itself
             // using elapsed wall time. Skip missed deadlines instead of catching up.
             double compositionTime=render.RenderingTime.TotalSeconds;
@@ -148,6 +165,21 @@ namespace AuraSync
                 nextVisual+=(Math.Floor(elapsed/interval)+1)*interval;
             }
             visualDelta=lastVisual<0?interval:Math.Clamp(now-lastVisual,0,.1);lastVisual=now;
+            long begin=Stopwatch.GetTimestamp();
+            int before=budget.Effective;
+            try { RenderAcceptedFrame(); }
+            finally
+            {
+                if(budget.Observe(now,(Stopwatch.GetTimestamp()-begin)*1000d/Stopwatch.Frequency))
+                {
+                    if(before!=budget.Effective){nextVisual=0;AdaptiveQualityEngine.TargetFps=budget.Effective;}
+                    if(AdaptiveFps)AdaptiveQualityEngine.Observe(true,budget.ObservedFps);
+                }
+            }
+        }
+
+        private void RenderAcceptedFrame()
+        {
             LyricsVisualFrame?.Invoke();
             if (!VisualsEnabled) return;
             double time =

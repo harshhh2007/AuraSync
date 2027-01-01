@@ -1,9 +1,9 @@
 #define AppName "AuraSync"
 #ifndef AppVersion
-  #define AppVersion "3.1.0"
+  #define AppVersion "3.2.0"
 #endif
 #ifndef PublishDir
-  #define PublishDir "bin\publish\AuraSync-3.1"
+  #define PublishDir "bin\publish\AuraSync-3.2.0"
 #endif
 #ifndef InstallerDir
   #define InstallerDir "Release\Installer"

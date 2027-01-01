@@ -37,7 +37,14 @@ namespace AuraSync
         KineticChat,
         MinimalChat,
         Solid3D,
-        LiquidMotion
+        LiquidMotion,
+        WordStack,
+        GravityLyrics,
+        LiquidGlassTypography,
+        ParticleMorph,
+        InfiniteDepth,
+        SemanticCinema,
+        MotionStudio
     }
 
     public enum LyricsSelectionMode

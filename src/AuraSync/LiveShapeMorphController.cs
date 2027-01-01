@@ -16,7 +16,7 @@ namespace AuraSync
 
         private Canvas? layer;
 
-        private Path? morphPath;
+        private System.Windows.Shapes.Path? morphPath;
 
         private SolidColorBrush? fill;
 
@@ -115,7 +115,7 @@ namespace AuraSync
                 ClipToBounds = true
             };
 
-            morphPath = new Path
+            morphPath = new System.Windows.Shapes.Path
             {
                 Data = engine.GetGeometry(0),
                 Fill = fill,

@@ -305,8 +305,10 @@ namespace AuraSync
 
         public void RenderVisualFrame()
         {
-            if (!disposed && enabled && !backgroundMode.IsCoverOnly() && currentMusic?.IsPlaying == true && !loading)
-                UpdatePlaybackFrame();
+            if (disposed || !enabled || currentMusic?.IsPlaying != true) return;
+            if (!backgroundMode.IsCoverOnly() && !loading) UpdatePlaybackFrame();
+            // Use the existing frame loop; hidden, paused and static backgrounds do no work.
+            if (backgroundMode.IsCinematic()) overlay.AdvanceBackdrop(latestAudio);
         }
 
         private void UpdateAutomaticSelection(
